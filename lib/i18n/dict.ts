@@ -65,6 +65,7 @@ export const DICT = {
   tapToReveal:         { es: 'Toca para revelar',                       en: 'Tap to reveal',                   nl: 'Tik om te onthullen',               fr: 'Touche pour révéler' },
   downloadImage:       { es: 'Descargar imagen',                        en: 'Download image',                  nl: 'Afbeelding downloaden',             fr: "Télécharger l'image" },
   downloadReveal:      { es: 'Descargar reveal',                        en: 'Download reveal',                 nl: 'Reveal downloaden',                 fr: 'Télécharger la révélation' },
+  tiltHint:            { es: 'Mueve tu teléfono',                       en: 'Tilt your phone',                 nl: 'Kantel je telefoon',                fr: 'Incline ton téléphone' },
   generating:          { es: 'Generando tu avatar…',                    en: 'Generating your avatar…',        nl: 'Je avatar wordt gemaakt…',          fr: 'Création de ton avatar…' },
   share:               { es: 'Compartir',                               en: 'Share',                           nl: 'Delen',                             fr: 'Partager' },
   avatarNamePlaceholder: { es: 'Nombre de tu avatar (opcional)',         en: "Your avatar's name (optional)", nl: 'Naam van je avatar (optioneel)',    fr: 'Nom de ton avatar (facultatif)' },

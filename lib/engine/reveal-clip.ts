@@ -4,9 +4,11 @@
 // navegador con MediaRecorder (MP4 si el navegador lo soporta, si no WebM).
 // Formato vertical 9:16 — listo para historias, reels y TikTok.
 
+import { tilt } from '@/lib/engine/tilt'
+
 export const REVEAL_W = 720
 export const REVEAL_H = 1280
-export const REVEAL_SECONDS = 6
+export const REVEAL_SECONDS = 6.6
 
 const CW = 530, CH = 742          // carta 5:7
 const FLIP_START = 2.0, FLIP_END = 2.9
@@ -195,7 +197,10 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
   function sheen(t: number, a: number, b: number) {
     const raw = seg(t, a, b)
     if (raw <= 0 || raw >= 1) return
-    const k = easeInOutCubic(raw)
+    sheenAt(easeInOutCubic(raw), Math.pow(Math.sin(Math.PI * raw), 0.6))   // aparece y se desvanece suave
+  }
+  // k = posición de la franja (0 entra, 1 sale), alpha = intensidad
+  function sheenAt(k: number, alpha: number) {
     const dx = Math.cos(SHEEN_ANGLE), dy = Math.sin(SHEEN_ANGLE)
     const proj = [[-CW / 2, -CH / 2], [CW / 2, -CH / 2], [-CW / 2, CH / 2], [CW / 2, CH / 2]].map(([x, y]) => x * dx + y * dy)
     const from = Math.min(...proj) - SHEEN_HALF, to = Math.max(...proj) + SHEEN_HALF
@@ -210,15 +215,21 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.save()
     rr(ctx, -CW / 2, -CH / 2, CW, CH, 28); ctx.clip()
     ctx.globalCompositeOperation = 'lighter'
-    ctx.globalAlpha = Math.pow(Math.sin(Math.PI * raw), 0.6)   // aparece y se desvanece suave
+    ctx.globalAlpha = alpha
     ctx.fillStyle = g
     ctx.fillRect(-CW / 2, -CH / 2, CW, CH)
     ctx.restore()
   }
 
+  // Sombra SOLO en el contorno de la carta. Si quedara activa para el resto
+  // del dibujo, Safari (iPhone) la proyecta desplazada bajo cada texto y se
+  // ve como letras duplicadas.
   function frameShell() {
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 25
     ctx.fillStyle = goldGradient(ctx, -CW / 2, -CH / 2, CW / 2, CH / 2)
     rr(ctx, -CW / 2, -CH / 2, CW, CH, 28); ctx.fill()
+    ctx.restore()
   }
 
   function drawBack(t: number) {
@@ -260,10 +271,10 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     // Reloj continuo (no se reinicia al tocar): el brillo del reverso sigue su
     // ciclo sin saltos entre la espera y el volteo
     const w = (performance.now() - clock0) / 1000
-    sheen(0.4 + (w % 3.4), 0.4, 1.6)
+    sheen(0.4 + (w % 4.4), 0.4, 2.6)   // ~2.2 s de pasada cada 4.4 s
   }
 
-  function drawFront(t: number) {
+  function drawFront(t: number, show = false) {
     frameShell()
     const ix = -CW / 2 + 12, iy = -CH / 2 + 12, iw = CW - 24, ih = CH - 24
     ctx.fillStyle = '#1f0b0d'
@@ -291,18 +302,24 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.font = '500 14px Prompt, sans-serif'
     ctx.fillText('◆   ◆   ◆', 0, by + 132)
 
-    sheen(t, 3.1, 4.3)
-    sheen(t, 4.6, 5.9)
+    if (show) {
+      // vitrina: el destello sigue la inclinación del teléfono, como una carta holográfica
+      sheenAt(Math.max(0.08, Math.min(0.92, 0.5 + tilt.x * 0.55 + tilt.y * 0.35)), 0.9)
+    } else {
+      sheen(t, 3.2, 6.0)   // una pasada lenta (~2.8 s) para que se aprecie
+    }
   }
 
   // hold = esperando el toque: la carta flota boca abajo, sin voltear
-  function draw(t: number, hold = false) {
+  // show = vitrina tras el reveal: la carta de frente reacciona a la inclinación
+  function draw(t: number, mode: 'hold' | 'play' | 'show' = 'play') {
+    const hold = mode === 'hold', show = mode === 'show'
     const dt = Math.min(0.05, Math.max(0, t - last)); last = t
     background(t)
     updateEmbers(dt, t)
 
     // glow tras la carta — crece hacia el giro y estalla al revelar
-    const pulse = hold ? 0.6 : t < FLIP_START ? seg(t, 0.3, FLIP_START) * 0.6 : t < FLIP_END ? 1 : 0.7 + 0.15 * Math.sin(t * 3)
+    const pulse = hold ? 0.6 : show ? 0.75 + 0.1 * Math.sin(t * 2) : t < FLIP_START ? seg(t, 0.3, FLIP_START) * 0.6 : t < FLIP_END ? 1 : 0.7 + 0.15 * Math.sin(t * 3)
     const glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 420)
     glow.addColorStop(0, `rgba(255,170,60,${0.55 * pulse})`)
     glow.addColorStop(0.5, `rgba(232,120,154,${0.18 * pulse})`)
@@ -311,11 +328,13 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
 
     // transformaciones de la carta
     const intro = easeOutBack(seg(t, 0, 0.8))
-    const flipK = hold ? 0 : easeInOutCubic(seg(t, FLIP_START, FLIP_END))
-    const angle = flipK * Math.PI + (hold || t < FLIP_START ? Math.sin(t * 2.2) * 0.18 : 0)
+    const flipK = hold ? 0 : show ? 1 : easeInOutCubic(seg(t, FLIP_START, FLIP_END))
+    const sway = tilt.active ? tilt.x * 0.45 : Math.sin(t * 2.2) * 0.18
+    const angle = flipK * Math.PI + (hold || (!show && t < FLIP_START) ? sway : show ? (tilt.active ? tilt.x * 0.45 : 0) : 0)
     const pop = 1 + Math.sin(flipK * Math.PI) * 0.08
     const scale = (0.55 + 0.45 * intro) * pop
-    const floatY = Math.sin(t * 1.8) * 10
+    const floatY = Math.sin(t * 1.8) * 10 + (tilt.active && (hold || show) ? tilt.y * 24 : 0)
+    const squashY = tilt.active && (hold || show) ? 1 - Math.abs(tilt.y) * 0.1 : 1
 
     if (!hold && !burstDone && t >= (FLIP_START + FLIP_END) / 2) { spawnBurst(); burstDone = true }
 
@@ -323,11 +342,9 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.globalAlpha = clamp(t / 0.4)
     ctx.translate(cx, cy + floatY)
     ctx.transform(1, Math.sin(angle) * 0.12, 0, 1, 0, 0)          // leve perspectiva
-    ctx.scale(Math.max(0.02, Math.abs(Math.cos(angle))) * scale, scale)
-    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 25
+    ctx.scale(Math.max(0.02, Math.abs(Math.cos(angle))) * scale, scale * squashY)
     if (Math.cos(angle) >= 0) drawBack(t)
-    else drawFront(t)
-    ctx.shadowColor = 'transparent'
+    else drawFront(t, show)
     // sombreado del canto al girar
     const edge = 1 - Math.abs(Math.cos(angle))
     if (edge > 0.02) {
@@ -339,7 +356,7 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     updateBurst(dt)
 
     // pie con el sitio
-    ctx.globalAlpha = hold ? 0 : clamp((t - 3.2) / 0.6)
+    ctx.globalAlpha = hold ? 0 : show ? 1 : clamp((t - 3.2) / 0.6)
     ctx.textAlign = 'center'
     ctx.fillStyle = 'rgba(253,230,170,0.8)'
     ctx.font = '500 20px Prompt, sans-serif'
@@ -353,7 +370,9 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
 export interface RevealPlayer {
   /** Reproduce el reveal en el canvas; si el navegador puede, lo graba a la vez */
   play: (onProgress?: (p: number) => void) => Promise<{ blob: Blob; ext: string; mime: string } | null>
-  /** Detiene la animación de espera (al cerrar el modal o re-preparar) */
+  /** Tras el reveal: la carta queda en vivo y reacciona a la inclinación */
+  showcase: () => void
+  /** Detiene cualquier animación (al cerrar el modal o re-preparar) */
   dispose: () => void
 }
 
@@ -369,16 +388,27 @@ export async function createReveal(
 ): Promise<RevealPlayer> {
   const draw = await makeRenderer(canvas, avatarDataUrl, opts)
   let idle = true
+  let showing = false
   const idleStart = performance.now()
   const idleTick = (now: number) => {
     if (!idle) return
-    draw((now - idleStart) / 1000, true)
+    draw((now - idleStart) / 1000, 'hold')
     requestAnimationFrame(idleTick)
   }
   requestAnimationFrame(idleTick)
 
   return {
-    dispose() { idle = false },
+    dispose() { idle = false; showing = false },
+    showcase() {
+      showing = true
+      const start = performance.now()
+      const tick = (now: number) => {
+        if (!showing) return
+        draw(REVEAL_SECONDS + (now - start) / 1000, 'show')
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    },
     async play(onProgress) {
       idle = false
       const format = pickVideoMime()

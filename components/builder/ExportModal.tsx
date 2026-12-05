@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { makeT } from '@/lib/i18n/dict'
 import { IconDownload, IconClose, IconSparkles } from '@/components/ui/Icons'
 import { createReveal, type RevealPlayer, REVEAL_W, REVEAL_H } from '@/lib/engine/reveal-clip'
+import { enableTilt } from '@/lib/engine/tilt'
 
 interface Props {
   dataUrl:       string
@@ -28,6 +29,7 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
   const [avatarName, setAvatarName] = useState('') // con debounce — la carta se re-prepara al terminar de escribir
   const [phase, setPhase]           = useState<'loading' | 'ready' | 'playing' | 'done'>('loading')
   const [clip, setClip]             = useState<{ url: string; name: string } | null>(null)
+  const [live, setLive]             = useState(false)   // vitrina con inclinación (en vez del video en bucle)
 
   useEffect(() => {
     const id = setTimeout(() => setAvatarName(nameInput.trim()), 400)
@@ -66,9 +68,14 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
 
   async function reveal() {
     if (phase !== 'ready' || !playerRef.current) return
+    // El permiso de movimiento (iPhone) debe pedirse dentro del toque
+    const tiltOk = enableTilt()
     setPhase('playing')
     const result = await playerRef.current.play()
     if (result) setClip({ url: URL.createObjectURL(result.blob), name: `avatar-reveal-${Date.now()}.${result.ext}` })
+    // Con movimiento: la carta queda en vivo y se inclina con el teléfono.
+    // Sin él: el video del reveal en bucle.
+    if (await tiltOk) { playerRef.current.showcase(); setLive(true) }
     setPhase('done')
   }
 
@@ -122,10 +129,16 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
             ref={canvasRef}
             width={REVEAL_W} height={REVEAL_H}
             className="w-full"
-            style={{ aspectRatio: '9/16', display: clip ? 'none' : 'block', background: '#180a0c' }}
+            style={{ aspectRatio: '9/16', display: clip && !live ? 'none' : 'block', background: '#180a0c' }}
           />
-          {clip && (
+          {clip && !live && (
             <video src={clip.url} autoPlay loop muted playsInline className="w-full fx-fade-in" style={{ aspectRatio: '9/16', background: '#180a0c' }} />
+          )}
+
+          {live && (
+            <p className="absolute top-3 left-0 right-0 text-center av-mono text-[9px] uppercase fx-fade-in pointer-events-none" style={{ color: '#fde6aa' }}>
+              ✦ {t('tiltHint')} ✦
+            </p>
           )}
 
           {phase === 'ready' && (
