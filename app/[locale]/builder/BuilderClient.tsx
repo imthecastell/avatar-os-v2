@@ -282,6 +282,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   const skinTones = colorPalettes.find(p => p.paletteKey === 'skin')?.swatches ?? DEFAULT_SKIN_TONES
   const hairColors = colorPalettes.find(p => p.paletteKey === 'hair')?.swatches ?? DEFAULT_HAIR_COLORS
   const [exportUrl, setExportUrl] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
   const [shareUrl, setShareUrl]   = useState<string | null>(null)
   const [showWelcome, setShowWelcome] = useState(true)
   const stageRef                  = useRef<AvatarStageHandle | null>(null)
@@ -436,6 +437,12 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
       if (layer.optional && layer.layerKey !== 'body' && Math.random() < 0.4) { sel[layer.layerKey] = null; continue }
       sel[layer.layerKey] = opts[Math.floor(Math.random() * opts.length)].id
     }
+    // Sombrero y accesorio comparten la cabeza (cuernos, coronas…): el aleatorio
+    // deja solo uno para que no se encimen
+    if (sel['hat'] && sel['acc-front']) {
+      if (Math.random() < 0.5) sel['hat'] = null
+      else sel['acc-front'] = null
+    }
     // Sincronizar hair-front con hair-back
     if (sel['hair-back']) {
       const back  = assets.find(a => a.id === sel['hair-back'])
@@ -450,11 +457,16 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   }
 
   async function handleExport() {
-    if (!stageRef.current) return
-    // exportPNG espera renders en vuelo y fusiona los grupos en un PNG estático
-    setExportUrl(await stageRef.current.exportPNG())
-    const encoded = encodeState(state, assetTransform)
-    setShareUrl(`${window.location.origin}/${locale}/builder?s=${encoded}`)
+    if (!stageRef.current || exporting) return
+    setExporting(true)
+    try {
+      // exportPNG espera renders en vuelo y fusiona los grupos en un PNG estático
+      setExportUrl(await stageRef.current.exportPNG())
+      const encoded = encodeState(state, assetTransform)
+      setShareUrl(`${window.location.origin}/${locale}/builder?s=${encoded}`)
+    } finally {
+      setExporting(false)
+    }
   }
 
   function unlockKeyword(keywordId: string) {
@@ -529,12 +541,12 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
           <LocaleSwitcher locale={locale} onChange={changeLocale} />
           <button
             onClick={handleExport}
-            disabled={missingRequiredKeys.length > 0}
+            disabled={missingRequiredKeys.length > 0 || exporting}
             title={missingRequiredKeys.length > 0 ? t('requiredHint') : undefined}
             className="text-xs font-semibold px-4 py-1.5 rounded-xl fx-tap disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ background: 'linear-gradient(135deg,#7c3aed,#a855f7)', color: 'white' }}
           >
-            ✨ {t('createPfp')}
+            {exporting ? '…' : `✨ ${t('createPfp')}`}
           </button>
         </div>
       </header>
@@ -542,8 +554,8 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
       {/* BODY — vertical on mobile, horizontal on desktop */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
-        {/* CANVAS — protagonista: 42vh en móvil, flex-1 en desktop */}
-        <div className="h-[42vh] shrink-0 lg:h-auto lg:flex-1 flex items-center justify-center p-3 lg:p-10 relative">
+        {/* CANVAS — protagonista: 34vh en móvil, flex-1 en desktop */}
+        <div className="h-[34vh] shrink-0 lg:h-auto lg:flex-1 flex items-center justify-center p-3 lg:p-10 relative">
             <div className="relative h-full aspect-square max-h-full max-w-full">
               <div className="absolute inset-0 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, #7c3aed, transparent 70%)' }} />
               {/* Pop re-disparable: alternar entre dos clases con keyframes idénticos
@@ -745,7 +757,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             )}
             <button
               onClick={handleExport}
-              disabled={missingRequiredKeys.length > 0}
+              disabled={missingRequiredKeys.length > 0 || exporting}
               title={missingRequiredKeys.length > 0 ? t('requiredHint') : undefined}
               className="w-full text-sm font-semibold py-2.5 lg:py-3 rounded-2xl fx-shimmer fx-tap disabled:opacity-40 disabled:cursor-not-allowed"
               style={{
@@ -754,7 +766,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
                 boxShadow: '0 4px 20px rgba(124,58,237,0.35)',
               }}
             >
-              ✨ {t('createMyPfp')}
+              {exporting ? t('generating') : `✨ ${t('createMyPfp')}`}
             </button>
             <button
               onClick={startOver}
@@ -1094,6 +1106,7 @@ function AssetGrid({ assets, selectedId, optional, onSelect, locale }: {
       {optional && (
         <button
           onClick={() => onSelect(null)}
+          aria-label={makeT(locale ?? 'es')('none')}
           className="aspect-square rounded-2xl flex items-center justify-center transition-all fx-item-in fx-tap"
           style={{
             border: `2px solid ${selectedId === null ? 'rgba(124,58,237,0.8)' : 'rgba(255,255,255,0.08)'}`,
@@ -1110,10 +1123,13 @@ function AssetGrid({ assets, selectedId, optional, onSelect, locale }: {
           <button
             key={asset.id}
             onClick={() => onSelect(asset.id)}
+            aria-label={asset.name}
+            aria-pressed={isActive}
             className="relative aspect-square rounded-2xl overflow-hidden transition-all fx-item-in fx-tap"
             style={{
               border: `2px solid ${isActive ? '#a78bfa' : 'rgba(255,255,255,0.08)'}`,
-              background: 'linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015))',
+              // Gris medio con brillo central: contrasta tanto con piezas oscuras como claras
+              background: 'radial-gradient(circle at 50% 42%, #5a5a70 0%, #3a3a4c 60%, #2c2c3a 100%)',
               transform: isActive ? 'scale(1.06)' : undefined,
               boxShadow: isActive
                 ? '0 0 24px rgba(124,58,237,0.55), inset 0 1px 0 rgba(255,255,255,0.15)'
@@ -1121,9 +1137,7 @@ function AssetGrid({ assets, selectedId, optional, onSelect, locale }: {
               animationDelay: `${Math.min(i * 30, 360)}ms`,
             }}
           >
-            {asset.cdnUrl && (
-              <Image src={pickThumb(asset)} alt={asset.name} fill className="object-cover" unoptimized />
-            )}
+            {asset.cdnUrl && <Thumb src={pickThumb(asset)} alt={asset.name} />}
             {asset.keywordId && (
               <span className="absolute top-1 right-1 text-[9px]">✦</span>
             )}
@@ -1138,6 +1152,22 @@ function AssetGrid({ assets, selectedId, optional, onSelect, locale }: {
         )
       })}
     </div>
+  )
+}
+
+function Thumb({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <>
+      {!loaded && <span className="absolute inset-0 animate-pulse" style={{ background: 'rgba(255,255,255,0.06)' }} />}
+      <Image
+        src={src} alt={alt} fill unoptimized
+        className="object-cover transition-opacity duration-200"
+        style={{ opacity: loaded ? 1 : 0 }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </>
   )
 }
 

@@ -56,11 +56,25 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
   function handleDownloadSocial() { downloadUrl(shareImageUrl, `avatar-social-${Date.now()}.png`) }
   function handleDownloadPfp()    { downloadUrl(dataUrl,       `avatar-pfp-${Date.now()}.png`) }
 
+  const [canShare, setCanShare] = useState(false)
+  useEffect(() => { setCanShare(typeof navigator !== 'undefined' && 'share' in navigator) }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   async function handleShare() {
-    if (!navigator.share) { handleDownloadSocial(); return }
     const blob = await (await fetch(shareImageUrl)).blob()
     const file = new File([blob], 'avatar.png', { type: 'image/png' })
-    await navigator.share({ title: t('myAvatarShareTitle'), files: [file] })
+    try {
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) { handleDownloadSocial(); return }
+      await navigator.share({ title: t('myAvatarShareTitle'), files: [file] })
+    } catch (e) {
+      // AbortError = el usuario cerró el menú de compartir; no es un fallo
+      if ((e as Error).name !== 'AbortError') handleDownloadSocial()
+    }
   }
 
   return (
@@ -113,34 +127,35 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
           />
         </div>
 
-        {/* Actions */}
+        {/* Actions — en móvil compartir es la acción principal (abre Instagram, WhatsApp, LINE…) */}
         <div className="p-4 space-y-2 shrink-0">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={handleDownloadSocial}
-              className="text-sm font-semibold py-2.5 rounded-xl transition-all"
-              style={{ background: 'linear-gradient(135deg,#6d28d9,#9333ea)', color: 'white' }}
-            >
-              {t('downloadSocial')}
-            </button>
-            <button
-              onClick={handleDownloadPfp}
-              className="text-sm font-medium py-2.5 rounded-xl transition-all"
-              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)' }}
-            >
-              {t('downloadPfp')}
-            </button>
-          </div>
-
-          {typeof navigator !== 'undefined' && 'share' in navigator && (
+          {canShare && (
             <button
               onClick={handleShare}
-              className="w-full text-sm font-medium py-2.5 rounded-xl transition-all"
-              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)' }}
+              className="w-full text-sm font-semibold py-3 rounded-xl transition-all fx-tap"
+              style={{ background: 'linear-gradient(135deg,#6d28d9,#9333ea)', color: 'white' }}
             >
-              {t('share')}
+              ↗ {t('share')}
             </button>
           )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={handleDownloadPfp}
+              className="text-sm font-medium py-2.5 rounded-xl transition-all fx-tap"
+              style={canShare
+                ? { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)' }
+                : { background: 'linear-gradient(135deg,#6d28d9,#9333ea)', color: 'white', fontWeight: 600 }}
+            >
+              {t('saveImage')}
+            </button>
+            <button
+              onClick={handleDownloadSocial}
+              className="text-sm font-medium py-2.5 rounded-xl transition-all fx-tap"
+              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)' }}
+            >
+              {t('saveFramed')}
+            </button>
+          </div>
         </div>
       </div>
 

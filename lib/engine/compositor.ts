@@ -13,6 +13,8 @@ export class AvatarCompositor {
   // Cada bitmap cacheado pesa size²×4 bytes (16MB a 2048px), así que el caché es LRU acotado.
   private maxCacheEntries = 12
   private renderToken = 0
+  // Bitmaps que el render en curso ya cargó y aún no dibuja — el LRU no debe cerrarlos
+  private pinned = new Set<ImageBitmap>()
 
   init(canvas: HTMLCanvasElement, size = 2048) {
     this.size = size
@@ -40,10 +42,11 @@ export class AvatarCompositor {
   }
 
   private async doRender(state: AvatarState, layers: Layer[], assets: Asset[]) {
-    // Si llega un render más nuevo mientras este espera un await, este se aborta
-    // para no intercalar draws de dos renders sobre el mismo canvas.
+    // Se cargan todos los bitmaps ANTES de tocar el canvas y se dibuja de una
+    // sola vez, solo si este sigue siendo el render más reciente. Así un render
+    // viejo nunca pinta encima de uno nuevo y el canvas no queda en blanco
+    // mientras baja una imagen pesada.
     const token = ++this.renderToken
-    this.ctx.clearRect(0, 0, this.size, this.size)
 
     // Sort by orderIndex, then force effect-final to always render last (on top of everything)
     const baseLayers   = [...layers].sort((a, b) => a.orderIndex - b.orderIndex).filter(l => l.layerKey !== 'effect-final')
@@ -59,6 +62,10 @@ export class AvatarCompositor {
       if (asset?.maskAssetId) autoMasks.add(asset.maskAssetId)
     }
 
+    type DrawOp = { layer: Layer; asset: Asset; bitmap: ImageBitmap; mask?: { asset: Asset; bitmap: ImageBitmap } }
+    const ops: DrawOp[] = []
+    this.pinned.clear()
+
     for (const layer of sortedLayers) {
       if (token !== this.renderToken) return
       const assetId = state.selectedAssets[layer.layerKey]
@@ -72,35 +79,47 @@ export class AvatarCompositor {
 
       // Un asset roto (404, SVG inválido) no debe tumbar el render completo
       try {
-        if (asset.maskAssetId) {
-          const maskAsset = assets.find(a => a.id === asset.maskAssetId)
-          if (maskAsset) {
-            await this.drawWithMask(asset, maskAsset, layer, state.tokens)
-            continue
-          }
+        const bitmap = await this.getBitmap(asset, layer, state.tokens)
+        this.pinned.add(bitmap)
+        let mask: DrawOp['mask']
+        const maskAsset = asset.maskAssetId ? assets.find(a => a.id === asset.maskAssetId) : undefined
+        if (maskAsset) {
+          mask = { asset: maskAsset, bitmap: await this.getBitmap(maskAsset, layer, state.tokens) }
+          this.pinned.add(mask.bitmap)
         }
-
-        this.ctx.globalCompositeOperation = layer.blendMode as GlobalCompositeOperation
-        this.ctx.globalAlpha = layer.opacity ?? 1
-        await this.drawAsset(asset, layer, state.tokens)
+        ops.push({ layer, asset, bitmap, mask })
       } catch (err) {
-        console.warn(`[compositor] fallo al dibujar capa "${layer.layerKey}"`, err)
+        console.warn(`[compositor] fallo al cargar capa "${layer.layerKey}"`, err)
+      }
+    }
+
+    if (token !== this.renderToken) return
+    this.ctx.clearRect(0, 0, this.size, this.size)
+    for (const op of ops) {
+      try {
+        if (op.mask) this.drawWithMask(op.bitmap, op.asset, op.mask.bitmap, op.mask.asset, op.layer)
+        else {
+          this.ctx.globalCompositeOperation = op.layer.blendMode as GlobalCompositeOperation
+          this.ctx.globalAlpha = op.layer.opacity ?? 1
+          this.drawAsset(op.bitmap, op.asset)
+        }
+      } catch (err) {
+        console.warn(`[compositor] fallo al dibujar capa "${op.layer.layerKey}"`, err)
       } finally {
         this.ctx.globalAlpha = 1
         this.ctx.globalCompositeOperation = 'source-over'
       }
     }
+    this.pinned.clear()
   }
 
   // ── Draw asset with an auto-mask (hat masks hair underneath) ──────────
-  private async drawWithMask(asset: Asset, maskAsset: Asset, layer: Layer, tokens: AvatarState['tokens']) {
-    const bitmap = await this.getBitmap(asset, layer, tokens)
+  private drawWithMask(bitmap: ImageBitmap, asset: Asset, maskBitmap: ImageBitmap, maskAsset: Asset, layer: Layer) {
     const { scale = 1, offsetX = 0, offsetY = 0 } = asset.transform ?? {}
     const [sw, sh] = this.fitDims(bitmap, scale)
     const x = (this.size - sw) / 2 + offsetX
     const y = (this.size - sh) / 2 + offsetY
 
-    const maskBitmap = await this.getBitmap(maskAsset, layer, tokens)
     this.ctx.globalCompositeOperation = 'destination-out'
     const ms = maskAsset.transform?.scale ?? 1
     const [mw, mh] = this.fitDims(maskBitmap, ms)
@@ -117,8 +136,7 @@ export class AvatarCompositor {
   }
 
   // ── Generic asset draw (SVG or raster) with transform ─────────────────
-  private async drawAsset(asset: Asset, layer: Layer, tokens: AvatarState['tokens']) {
-    const bitmap = await this.getBitmap(asset, layer, tokens)
+  private drawAsset(bitmap: ImageBitmap, asset: Asset) {
     const { scale = 1, offsetX = 0, offsetY = 0 } = asset.transform ?? {}
     const [w, h] = this.fitDims(bitmap, scale)
     const x = (this.size - w) / 2 + offsetX
@@ -174,10 +192,12 @@ export class AvatarCompositor {
     this.renderCache.set(cacheKey, bitmap)
 
     // Evict del más viejo cuando se supera el límite
-    while (this.renderCache.size > this.maxCacheEntries) {
-      const oldestKey = this.renderCache.keys().next().value as string
-      this.renderCache.get(oldestKey)?.close()
-      this.renderCache.delete(oldestKey)
+    for (const key of [...this.renderCache.keys()]) {
+      if (this.renderCache.size <= this.maxCacheEntries) break
+      const bm = this.renderCache.get(key)!
+      if (this.pinned.has(bm)) continue
+      bm.close()
+      this.renderCache.delete(key)
     }
 
     return bitmap
