@@ -104,13 +104,14 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
 
   return (
     <div
-      className="av-app fixed inset-0 z-50 flex items-center justify-center p-4 fx-fade-in"
+      className="av-app fixed inset-0 z-50 flex items-center justify-center sm:p-4 fx-fade-in"
       style={{ background: 'rgba(14,5,6,0.78)', backdropFilter: 'blur(14px)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
-        className="av-glass av-ring relative w-full max-w-xs rounded-3xl overflow-hidden flex flex-col fx-modal-in"
-        style={{ maxHeight: '92vh', boxShadow: '0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(232,137,43,0.18)' }}
+        // Teléfono: pantalla completa (sin franjas a los lados). Escritorio: tarjeta flotante.
+        className="av-glass av-ring relative w-full h-[100dvh] rounded-none sm:h-[min(92vh,880px)] sm:max-w-sm sm:rounded-3xl overflow-hidden flex flex-col fx-modal-in"
+        style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(232,137,43,0.18)' }}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
@@ -140,15 +141,17 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
         )}
 
         {/* Carta: canvas en vivo hasta terminar; luego el video en bucle */}
-        <div className="flex-1 min-h-0 overflow-y-auto relative">
+        {/* El lienzo 9:16 cubre todo el espacio libre; solo se recorta fondo
+            arriba/abajo, la carta queda siempre completa */}
+        <div className="flex-1 min-h-0 overflow-hidden relative" style={{ background: '#180a0c' }}>
           <canvas
             ref={canvasRef}
             width={REVEAL_W} height={REVEAL_H}
-            className="w-full"
-            style={{ aspectRatio: '9/16', display: clip && !live ? 'none' : 'block', background: '#180a0c' }}
+            className="absolute inset-0 w-full h-full"
+            style={{ objectFit: 'cover', objectPosition: '50% 42%', display: clip && !live ? 'none' : 'block', background: '#180a0c' }}
           />
           {clip && !live && (
-            <video src={clip.url} autoPlay loop muted playsInline className="w-full fx-fade-in" style={{ aspectRatio: '9/16', background: '#180a0c' }} />
+            <video src={clip.url} autoPlay loop muted playsInline className="absolute inset-0 w-full h-full fx-fade-in" style={{ objectFit: 'cover', objectPosition: '50% 42%', background: '#180a0c' }} />
           )}
 
           {live && (
