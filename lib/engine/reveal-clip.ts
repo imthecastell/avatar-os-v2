@@ -119,6 +119,7 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
   }))
   let burst: Spark[] = []
   let burstDone = false
+  const clock0 = performance.now()
   let last = 0
 
   const cx = REVEAL_W / 2, cy = REVEAL_H * 0.45
@@ -185,20 +186,31 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.restore()
   }
 
+  // Brillo holográfico: una franja diagonal que cruza la carta completa.
+  // El recorrido se calcula proyectando las esquinas de la carta sobre la
+  // dirección del barrido, así la franja entra y sale del todo (sin cortes),
+  // y su intensidad sube y baja con una curva suave.
+  const SHEEN_ANGLE = (62 * Math.PI) / 180
+  const SHEEN_HALF = 150
   function sheen(t: number, a: number, b: number) {
-    const k = seg(t, a, b)
-    if (k <= 0 || k >= 1) return
-    const x = -CW + k * CW * 2.4
-    const g = ctx.createLinearGradient(x - 160, -CH / 2, x + 160, CH / 2)
+    const raw = seg(t, a, b)
+    if (raw <= 0 || raw >= 1) return
+    const k = easeInOutCubic(raw)
+    const dx = Math.cos(SHEEN_ANGLE), dy = Math.sin(SHEEN_ANGLE)
+    const proj = [[-CW / 2, -CH / 2], [CW / 2, -CH / 2], [-CW / 2, CH / 2], [CW / 2, CH / 2]].map(([x, y]) => x * dx + y * dy)
+    const from = Math.min(...proj) - SHEEN_HALF, to = Math.max(...proj) + SHEEN_HALF
+    const pos = from + (to - from) * k
+    const g = ctx.createLinearGradient(dx * (pos - SHEEN_HALF), dy * (pos - SHEEN_HALF), dx * (pos + SHEEN_HALF), dy * (pos + SHEEN_HALF))
     g.addColorStop(0, 'rgba(255,255,255,0)')
-    g.addColorStop(0.35, 'rgba(255,226,160,0.28)')
-    g.addColorStop(0.5, 'rgba(255,255,255,0.45)')
-    g.addColorStop(0.62, 'rgba(232,120,154,0.25)')
-    g.addColorStop(0.75, 'rgba(120,220,200,0.18)')
+    g.addColorStop(0.3, 'rgba(255,226,160,0.22)')
+    g.addColorStop(0.5, 'rgba(255,255,255,0.42)')
+    g.addColorStop(0.65, 'rgba(232,120,154,0.22)')
+    g.addColorStop(0.8, 'rgba(120,220,200,0.14)')
     g.addColorStop(1, 'rgba(255,255,255,0)')
     ctx.save()
     rr(ctx, -CW / 2, -CH / 2, CW, CH, 28); ctx.clip()
     ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = Math.pow(Math.sin(Math.PI * raw), 0.6)   // aparece y se desvanece suave
     ctx.fillStyle = g
     ctx.fillRect(-CW / 2, -CH / 2, CW, CH)
     ctx.restore()
@@ -245,7 +257,10 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.fillStyle = 'rgba(253,230,170,0.75)'
     ctx.font = '500 15px Prompt, sans-serif'
     ctx.fillText('P U R S U I T   O F   C O N S C I E N C I A', 0, CH / 2 - 62)
-    sheen(t, 1.1, 1.9)
+    // Reloj continuo (no se reinicia al tocar): el brillo del reverso sigue su
+    // ciclo sin saltos entre la espera y el volteo
+    const w = (performance.now() - clock0) / 1000
+    sheen(0.4 + (w % 3.4), 0.4, 1.6)
   }
 
   function drawFront(t: number) {
@@ -276,8 +291,8 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     ctx.font = '500 14px Prompt, sans-serif'
     ctx.fillText('◆   ◆   ◆', 0, by + 132)
 
-    sheen(t, 3.2, 4.1)
-    sheen(t, 4.7, 5.5)
+    sheen(t, 3.1, 4.3)
+    sheen(t, 4.6, 5.9)
   }
 
   // hold = esperando el toque: la carta flota boca abajo, sin voltear
