@@ -37,9 +37,17 @@ export async function renderFramedShare(avatarDataUrl: string, opts: { title: st
 
   // Pared
   const bg = ctx.createLinearGradient(0, 0, 0, H)
-  bg.addColorStop(0, '#1c2a4d')
-  bg.addColorStop(1, '#080d1a')
+  bg.addColorStop(0, '#4a1c16')   // laca roja / madera de templo
+  bg.addColorStop(0.55, '#2a100d')
+  bg.addColorStop(1, '#120605')
   ctx.fillStyle = bg
+  ctx.fillRect(0, 0, W, H)
+
+  // Luz cálida que cae sobre el marco, como un foco de galería
+  const spot = ctx.createRadialGradient(W / 2, 560, 40, W / 2, 560, 760)
+  spot.addColorStop(0, 'rgba(255,190,110,0.28)')
+  spot.addColorStop(1, 'rgba(255,190,110,0)')
+  ctx.fillStyle = spot
   ctx.fillRect(0, 0, W, H)
 
   const vignette = ctx.createRadialGradient(W / 2, H * 0.38, W * 0.15, W / 2, H * 0.38, W * 0.8)

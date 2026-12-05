@@ -4,7 +4,6 @@ import { forwardRef, useImperativeHandle, useMemo, useRef, useCallback } from 'r
 import AvatarCanvas from '@/components/builder/AvatarCanvas'
 import type { AvatarCompositor } from '@/lib/engine/compositor'
 import type { AvatarState, Layer, Asset } from '@/types'
-import { applyGrade, gradeCss } from '@/lib/engine/color-grade'
 
 // Capas de escenario — NO levitan. Todo lo demás es el personaje y flota junto.
 const STATIC_KEYS = new Set(['background', 'frame', 'arch', 'flower', 'window', 'effect-final'])
@@ -103,13 +102,12 @@ const AvatarStage = forwardRef<AvatarStageHandle, Props>(function AvatarStage(
         ctx.globalCompositeOperation = 'source-over'
       }
 
-      applyGrade(out)   // mismo tono que la vista previa
       return out.toDataURL('image/png')
     },
   }), [groups.overs, size])
 
   return (
-    <div className="relative w-full h-full" style={{ filter: gradeCss }}>
+    <div className="relative w-full h-full">
       {/* Escenario estático */}
       <div className="absolute inset-0">
         <AvatarCanvas state={state} layers={groups.under} assets={assets} size={size} onCompositorReady={onReady('under')} />
