@@ -63,3 +63,9 @@ export function LayerIcon({ layerKey, ...p }: P & { layerKey: string }) {
   const I = LAYER_ICONS[layerKey] ?? LFolder
   return <I {...p} />
 }
+
+// Redes / galería
+export const IconInstagram = (p: P) => <Svg {...p}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" stroke="none" /></Svg>
+export const IconX = (p: P) => <Svg {...p}><path d="M4 4l16 16M20 4L4 20" /></Svg>
+export const IconDiscord = (p: P) => <Svg {...p}><path d="M8 7.5a15 15 0 0 1 8 0M7.5 17c3 1.3 6 1.3 9 0" /><path d="M6.5 6.5C4.5 9.5 3.6 12.6 4 16c1.4 1.1 2.8 1.8 4.2 2.2l1-1.7M17.5 6.5c2 3 2.9 6.1 2.5 9.5-1.4 1.1-2.8 1.8-4.2 2.2l-1-1.7" /><circle cx="9.3" cy="12.5" r="1.2" fill="currentColor" stroke="none" /><circle cx="14.7" cy="12.5" r="1.2" fill="currentColor" stroke="none" /></Svg>
+export const IconSearch = (p: P) => <Svg {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></Svg>

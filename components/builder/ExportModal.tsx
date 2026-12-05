@@ -6,10 +6,14 @@ import { IconDownload, IconClose, IconSparkles } from '@/components/ui/Icons'
 import { createReveal, type RevealPlayer, REVEAL_W, REVEAL_H } from '@/lib/engine/reveal-clip'
 import { enableTilt } from '@/lib/engine/tilt'
 import type { RevealLayers } from '@/components/builder/AvatarStage'
+import { formatCode } from '@/lib/community'
 
 interface Props {
   dataUrl:       string
   layers?:       RevealLayers   // capas para el parallax de la carta
+  code?:         string         // código del avatar (Community of Tomorrow)
+  presetName?:   string | null  // si viene, la carta usa este nombre y no se pide
+  hideCommunityLink?: boolean
   shareUrl?:     string
   collectionName: string        // ej. "Castells S6"
   creatorName:    string | null // ej. "Castell"
@@ -22,7 +26,7 @@ interface Props {
  * (y se graba el reveal en video). Después el video queda en bucle y
  * aparecen las descargas: imagen PNG y video del reveal.
  */
-export default function ExportModal({ dataUrl, layers, collectionName, creatorName, locale, onClose }: Props) {
+export default function ExportModal({ dataUrl, layers, code, presetName, hideCommunityLink, collectionName, creatorName, locale, onClose }: Props) {
   const t = makeT(locale)
   const linkRef                     = useRef<HTMLAnchorElement>(null)
   const canvasRef                   = useRef<HTMLCanvasElement>(null)
@@ -32,6 +36,8 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
   const [phase, setPhase]           = useState<'loading' | 'ready' | 'playing' | 'done'>('loading')
   const [clip, setClip]             = useState<{ url: string; name: string } | null>(null)
   const [live, setLive]             = useState(false)   // vitrina con inclinación (en vez del video en bucle)
+  const [copied, setCopied]         = useState(false)
+  const askName                     = presetName === undefined
 
   useEffect(() => {
     const id = setTimeout(() => setAvatarName(nameInput.trim()), 400)
@@ -39,8 +45,9 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
   }, [nameInput])
 
   // Carta: "{nombre del avatar}" arriba, "{colección} by {creador}" abajo
-  const title    = avatarName || collectionName
-  const subtitle = avatarName
+  const shownName = askName ? avatarName : (presetName ?? '')
+  const title    = shownName || collectionName
+  const subtitle = shownName
     ? (creatorName ? `${collectionName} by ${creatorName}` : collectionName)
     : (creatorName ? `By ${creatorName}` : 'Original')
 
@@ -50,7 +57,7 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
     if (phase === 'playing' || phase === 'done' || !canvasRef.current) return
     let cancelled = false
     let player: RevealPlayer | null = null
-    createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: window.location.host, layers }).then(p => {
+    createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: code ? `${window.location.host}  ·  ${formatCode(code)}` : window.location.host, layers }).then(p => {
       player = p
       if (cancelled) { p.dispose(); return }
       playerRef.current = p
@@ -73,6 +80,10 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
     // El permiso de movimiento (iPhone) debe pedirse dentro del toque
     const tiltOk = enableTilt()
     setPhase('playing')
+    // El nombre que se escribió queda guardado con el código
+    if (code && askName && avatarName) {
+      fetch('/api/community', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: avatarName }) }).catch(() => {})
+    }
     const result = await playerRef.current.play()
     if (result) setClip({ url: URL.createObjectURL(result.blob), name: `avatar-reveal-${Date.now()}.${result.ext}` })
     // Con movimiento: la carta queda en vivo y se inclina con el teléfono.
@@ -112,7 +123,7 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
         </div>
 
         {/* Nombre del avatar — opcional, aparece en la carta; solo antes de revelar */}
-        {(phase === 'loading' || phase === 'ready') && (
+        {askName && (phase === 'loading' || phase === 'ready') && (
           <div className="px-5 pb-3 shrink-0">
             <input
               type="text"
@@ -155,6 +166,29 @@ export default function ExportModal({ dataUrl, layers, collectionName, creatorNa
             </button>
           )}
         </div>
+
+        {/* Código del avatar — para volver a verlo y publicarlo en la galería */}
+        {phase === 'done' && code && (
+          <div className="px-4 pt-3 shrink-0 flex items-center gap-2 fx-fade-in">
+            <button
+              onClick={() => { navigator.clipboard?.writeText(formatCode(code)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }).catch(() => {}) }}
+              className="av-chip flex-1 h-10 rounded-xl flex items-center justify-center gap-2"
+              title={t('copyCode')}
+            >
+              <span className="av-mono text-[9px] uppercase" style={{ color: 'var(--av-text-dim)' }}>{copied ? t('copied') : t('yourCode')}</span>
+              <span className="av-mono text-sm font-bold tracking-widest" style={{ color: '#fde6aa' }}>{formatCode(code)}</span>
+            </button>
+            {!hideCommunityLink && (
+              <a
+                href={`/${locale}/community?code=${code}`}
+                className="av-btn-ghost h-10 px-3 rounded-xl text-[11px] font-semibold flex items-center whitespace-nowrap"
+              >{t('communityShort')} →</a>
+            )}
+          </div>
+        )}
+        {phase === 'done' && code && !hideCommunityLink && (
+          <p className="px-5 pt-1.5 text-[9px] text-center leading-snug" style={{ color: 'var(--av-text-dim)' }}>{t('codeHint')}</p>
+        )}
 
         {/* Descargas — aparecen cuando termina el reveal */}
         {phase === 'done' && (

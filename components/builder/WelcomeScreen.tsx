@@ -177,6 +177,15 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
           <IconSparkles size={17} /> {t('welcomeCta')}
         </button>
 
+        {/* Galería de la comunidad — también ahí se busca un avatar por su código */}
+        <a
+          href={`/${locale}/community`}
+          className="av-btn-ghost w-full h-11 text-xs font-semibold rounded-2xl -mt-2 flex items-center justify-center gap-2"
+        >
+          <span className="av-display tracking-wide">Community of Tomorrow</span>
+          <span className="av-mono text-[9px] uppercase" style={{ color: 'var(--av-text-dim)' }}>· {t('findYourAvatar')}</span>
+        </a>
+
         {/* Palabra clave */}
         <div className="w-full av-glass rounded-2xl p-3.5">
           <p className="av-mono text-[9px] uppercase text-center mb-2.5 flex items-center justify-center gap-1.5" style={{ color: 'var(--av-text-dim)' }}>

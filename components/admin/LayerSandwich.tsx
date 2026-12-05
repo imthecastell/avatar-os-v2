@@ -98,7 +98,7 @@ export default function LayerSandwich({ collections, layers: initialLayers, asse
 
   // ── Delete asset ──────────────────────────────────────
   async function deleteAsset(assetId: string) {
-    if (!confirm('¿Eliminar este asset?')) return
+    if (!confirm('¿Eliminar este asset?\n\n⚠️ Los avatares guardados con código que usen estas piezas se verán con partes faltantes. Mejor ocúltalas en vez de borrarlas.')) return
     await fetch(`/api/assets?id=${assetId}`, { method: 'DELETE' })
     window.location.reload()
   }

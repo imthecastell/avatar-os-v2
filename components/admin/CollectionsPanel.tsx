@@ -46,7 +46,7 @@ export default function CollectionsPanel({ collections: initial }: Props) {
   }
 
   async function handleDelete(col: Collection) {
-    if (!confirm(`¿Eliminar colección "${col.name}"? Se eliminarán sus capas y assets.`)) return
+    if (!confirm(`¿Eliminar colección "${col.name}"? Se eliminarán sus capas y assets.\n\n⚠️ Los avatares guardados con código que usen estas piezas se verán con partes faltantes. Mejor ocúltalas en vez de borrarlas.`)) return
     const res = await fetch(`/api/collections?id=${col.id}`, { method: 'DELETE' })
     if (!res.ok) { const d = await res.json(); alert(d.error); return }
     setCollections(c => c.filter(x => x.id !== col.id))

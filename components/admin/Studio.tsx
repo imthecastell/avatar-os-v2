@@ -328,7 +328,7 @@ export default function Studio({ collections, layers: initialLayers, assets, key
   }
 
   async function deleteSelected() {
-    if (!confirm(`¿Eliminar ${selectedIds.size} asset(s) seleccionados?`)) return
+    if (!confirm(`¿Eliminar ${selectedIds.size} asset(s) seleccionados?\n\n⚠️ Los avatares guardados con código que usen estas piezas se verán con partes faltantes. Mejor ocúltalas en vez de borrarlas.`)) return
     await fetch('/api/assets', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
@@ -341,7 +341,7 @@ export default function Studio({ collections, layers: initialLayers, assets, key
 
   async function deleteLayer(layerId: string, layerKey: string, labelEs: string) {
     const count = assets.filter(a => a.collectionId === collectionId && a.layerKey === layerKey).length
-    if (!confirm(`¿Eliminar la capa "${labelEs}" y sus ${count} asset(s)?`)) return
+    if (!confirm(`¿Eliminar la capa "${labelEs}" y sus ${count} asset(s)?\n\n⚠️ Los avatares guardados con código que usen estas piezas se verán con partes faltantes. Mejor ocúltalas en vez de borrarlas.`)) return
     await fetch(`/api/layers?id=${layerId}&layerKey=${layerKey}&collectionId=${collectionId}`, { method: 'DELETE' })
     window.location.reload()
   }
@@ -359,7 +359,7 @@ export default function Studio({ collections, layers: initialLayers, assets, key
   }
 
   async function deleteAsset(assetId: string) {
-    if (!confirm('¿Eliminar este asset?')) return
+    if (!confirm('¿Eliminar este asset?\n\n⚠️ Los avatares guardados con código que usen estas piezas se verán con partes faltantes. Mejor ocúltalas en vez de borrarlas.')) return
     await fetch(`/api/assets?id=${assetId}`, { method: 'DELETE' })
     window.location.reload()
   }

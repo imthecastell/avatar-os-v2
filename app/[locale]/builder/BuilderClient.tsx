@@ -57,6 +57,29 @@ function decodeState(encoded: string): (Partial<AvatarState> & { assetTransform?
   }
 }
 
+// ── Código de avatar (Community of Tomorrow) ─────────────
+// Guarda la combinación + una imagen reducida y devuelve el código; null si
+// la tabla aún no existe, no hay red o tarda demasiado.
+async function saveAvatarCode(state: string, collectionId: string, pngDataUrl: string): Promise<string | null> {
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new window.Image(); i.onload = () => res(i); i.onerror = rej; i.src = pngDataUrl
+    })
+    const size = 640
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    c.getContext('2d')!.drawImage(img, 0, 0, size, size)
+    const req = fetch('/api/community', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state, collectionId, image: c.toDataURL('image/png') }),
+    }).then(r => r.ok ? r.json() : null).then(d => (d?.code as string) ?? null)
+    return await Promise.race([req, new Promise<null>(r => setTimeout(() => r(null), 8000))])
+  } catch {
+    return null
+  }
+}
+
 // ── Constants ─────────────────────────────────────────────
 
 // Capas ocultas en builder — ahora se leen de layer.visibleInBuilder (gestionado en admin)
@@ -313,6 +336,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   const [exportUrl, setExportUrl] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [revealLayers, setRevealLayers] = useState<RevealLayers | null>(null)
+  const [avatarCode, setAvatarCode] = useState<string | null>(null)
   const [shareUrl, setShareUrl]   = useState<string | null>(null)
   const [showWelcome, setShowWelcome] = useState(true)
   const stageRef                  = useRef<AvatarStageHandle | null>(null)
@@ -545,14 +569,19 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
     if (!calm) setLotusTick(n => n + 1)
     try {
       // exportPNG espera renders en vuelo y fusiona los grupos en un PNG estático
-      const [url, revealLayers] = await Promise.all([
-        stageRef.current.exportPNG(),
+      const encoded = encodeState(state, assetTransform)
+      const pngPromise = stageRef.current.exportPNG()
+      const [url, revealLayers, code] = await Promise.all([
+        pngPromise,
         stageRef.current.exportLayers().catch(() => null),
+        // Código para volver a abrirlo / publicarlo en Community of Tomorrow.
+        // Si tarda o falla, la carta sale igual (sin código).
+        pngPromise.then(png => saveAvatarCode(encoded, state.collectionId, png)),
         new Promise(r => setTimeout(r, calm ? 0 : LOTUS_MS - 250)),
       ])
       setRevealLayers(revealLayers)
+      setAvatarCode(code)
       setExportUrl(url)
-      const encoded = encodeState(state, assetTransform)
       setShareUrl(`${window.location.origin}/${locale}/builder?s=${encoded}`)
     } finally {
       setExporting(false)
@@ -889,6 +918,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
         <ExportModal
           dataUrl={exportUrl}
           layers={revealLayers ?? undefined}
+          code={avatarCode ?? undefined}
           shareUrl={shareUrl ?? undefined}
           collectionName={collection?.name ?? 'Avatar OS'}
           creatorName={settings?.creatorName ?? null}
