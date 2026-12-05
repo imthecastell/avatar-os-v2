@@ -10,6 +10,8 @@ export const REVEAL_SECONDS = 6
 
 const CW = 530, CH = 742          // carta 5:7
 const FLIP_START = 2.0, FLIP_END = 2.9
+/** Al tocar, el video arranca aquí: carta ya visible y flotando, volteo a 0.8 s */
+const PLAY_FROM = 1.2
 
 export function pickVideoMime(): { mime: string; ext: string } | null {
   if (typeof window === 'undefined' || typeof MediaRecorder === 'undefined') return null
@@ -278,13 +280,14 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     sheen(t, 4.7, 5.5)
   }
 
-  function draw(t: number) {
+  // hold = esperando el toque: la carta flota boca abajo, sin voltear
+  function draw(t: number, hold = false) {
     const dt = Math.min(0.05, Math.max(0, t - last)); last = t
     background(t)
     updateEmbers(dt, t)
 
     // glow tras la carta — crece hacia el giro y estalla al revelar
-    const pulse = t < FLIP_START ? seg(t, 0.3, FLIP_START) * 0.6 : t < FLIP_END ? 1 : 0.7 + 0.15 * Math.sin(t * 3)
+    const pulse = hold ? 0.6 : t < FLIP_START ? seg(t, 0.3, FLIP_START) * 0.6 : t < FLIP_END ? 1 : 0.7 + 0.15 * Math.sin(t * 3)
     const glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 420)
     glow.addColorStop(0, `rgba(255,170,60,${0.55 * pulse})`)
     glow.addColorStop(0.5, `rgba(232,120,154,${0.18 * pulse})`)
@@ -293,13 +296,13 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
 
     // transformaciones de la carta
     const intro = easeOutBack(seg(t, 0, 0.8))
-    const flipK = easeInOutCubic(seg(t, FLIP_START, FLIP_END))
-    const angle = flipK * Math.PI + (t < FLIP_START ? Math.sin(t * 2.2) * 0.18 : 0)
+    const flipK = hold ? 0 : easeInOutCubic(seg(t, FLIP_START, FLIP_END))
+    const angle = flipK * Math.PI + (hold || t < FLIP_START ? Math.sin(t * 2.2) * 0.18 : 0)
     const pop = 1 + Math.sin(flipK * Math.PI) * 0.08
     const scale = (0.55 + 0.45 * intro) * pop
     const floatY = Math.sin(t * 1.8) * 10
 
-    if (!burstDone && t >= (FLIP_START + FLIP_END) / 2) { spawnBurst(); burstDone = true }
+    if (!hold && !burstDone && t >= (FLIP_START + FLIP_END) / 2) { spawnBurst(); burstDone = true }
 
     ctx.save()
     ctx.globalAlpha = clamp(t / 0.4)
@@ -321,7 +324,7 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     updateBurst(dt)
 
     // pie con el sitio
-    ctx.globalAlpha = clamp((t - 3.2) / 0.6)
+    ctx.globalAlpha = hold ? 0 : clamp((t - 3.2) / 0.6)
     ctx.textAlign = 'center'
     ctx.fillStyle = 'rgba(253,230,170,0.8)'
     ctx.font = '500 20px Prompt, sans-serif'
@@ -332,43 +335,69 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
   return draw
 }
 
+export interface RevealPlayer {
+  /** Reproduce el reveal en el canvas; si el navegador puede, lo graba a la vez */
+  play: (onProgress?: (p: number) => void) => Promise<{ blob: Blob; ext: string; mime: string } | null>
+  /** Detiene la animación de espera (al cerrar el modal o re-preparar) */
+  dispose: () => void
+}
+
 /**
- * Anima la carta en el canvas (visible en el modal) mientras la graba.
- * Resuelve con el video listo para compartir/descargar.
+ * Arranca la espera en el canvas del modal: la carta entra y flota boca
+ * abajo en bucle. Al llamar play() se voltea en vivo y, si hay
+ * MediaRecorder, se graba (el video empieza con la carta ya flotando).
  */
-export async function recordReveal(
+export async function createReveal(
   canvas: HTMLCanvasElement,
   avatarDataUrl: string,
   opts: RevealOptions,
-  onProgress?: (p: number) => void,
-): Promise<{ blob: Blob; ext: string; mime: string }> {
-  const format = pickVideoMime()
-  if (!format) throw new Error('MediaRecorder no disponible')
+): Promise<RevealPlayer> {
   const draw = await makeRenderer(canvas, avatarDataUrl, opts)
-  draw(0)
+  let idle = true
+  const idleStart = performance.now()
+  const idleTick = (now: number) => {
+    if (!idle) return
+    draw((now - idleStart) / 1000, true)
+    requestAnimationFrame(idleTick)
+  }
+  requestAnimationFrame(idleTick)
 
-  const stream = canvas.captureStream(30)
-  const rec = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 5_000_000 })
-  const chunks: Blob[] = []
-  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
-  const stopped = new Promise<void>(res => { rec.onstop = () => res() })
-  rec.start(250)
+  return {
+    dispose() { idle = false },
+    async play(onProgress) {
+      idle = false
+      const format = pickVideoMime()
+      let rec: MediaRecorder | null = null
+      let stream: MediaStream | null = null
+      const chunks: Blob[] = []
+      let stopped: Promise<void> = Promise.resolve()
+      if (format) {
+        stream = canvas.captureStream(30)
+        rec = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 5_000_000 })
+        rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data) }
+        stopped = new Promise<void>(res => { rec!.onstop = () => res() })
+        rec.start(250)
+      }
 
-  await new Promise<void>(resolve => {
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = (now - start) / 1000
-      draw(Math.min(t, REVEAL_SECONDS))
-      onProgress?.(Math.min(1, t / REVEAL_SECONDS))
-      if (t < REVEAL_SECONDS) requestAnimationFrame(tick)
-      else resolve()
-    }
-    requestAnimationFrame(tick)
-  })
+      const span = REVEAL_SECONDS - PLAY_FROM
+      await new Promise<void>(resolve => {
+        const start = performance.now()
+        const tick = (now: number) => {
+          const e = (now - start) / 1000
+          draw(PLAY_FROM + Math.min(e, span))
+          onProgress?.(Math.min(1, e / span))
+          if (e < span) requestAnimationFrame(tick)
+          else resolve()
+        }
+        requestAnimationFrame(tick)
+      })
 
-  rec.stop()
-  stream.getTracks().forEach(tr => tr.stop())
-  await stopped
-  const type = format.mime.split(';')[0]
-  return { blob: new Blob(chunks, { type }), ext: format.ext, mime: type }
+      if (!rec || !format) return null
+      rec.stop()
+      stream?.getTracks().forEach(tr => tr.stop())
+      await stopped
+      const type = format.mime.split(';')[0]
+      return { blob: new Blob(chunks, { type }), ext: format.ext, mime: type }
+    },
+  }
 }

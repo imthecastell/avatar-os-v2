@@ -286,6 +286,10 @@ body {
 }
 @keyframes av-lotus-glow { 0% { opacity: 0; } 45% { opacity: 0.6; } 72% { opacity: 1; } 100% { opacity: 0; } }
 
+/* Invitación a tocar la carta: late suavemente */
+.av-reveal-hint { animation: av-btn-flow 6s linear infinite, av-hint 1.6s ease-in-out infinite; }
+@keyframes av-hint { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+
 /* Polvo que brota del avatar al elegir una pieza */
 .av-dust {
   position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 9999px;
@@ -480,7 +484,7 @@ body {
   .fx-float, .fx-breathe, .fx-pop-a, .fx-pop-b, .fx-dice,
   .fx-slide-up, .fx-item-in, .fx-confetti-piece, .fx-modal-in,
   .fx-fade-in, .fx-shimmer, .fx-blink,
-  .av-blob, .av-grid, .av-stars, .av-lantern, .av-dust, .av-ember, .av-ember-core, .av-lotus, .av-lotus-p, .av-lotus-glow, .av-ring::before, .av-scan::after, .av-flash,
+  .av-blob, .av-grid, .av-stars, .av-lantern, .av-reveal-hint, .av-dust, .av-ember, .av-ember-core, .av-lotus, .av-lotus-p, .av-lotus-glow, .av-ring::before, .av-scan::after, .av-flash,
   .av-btn-primary, .av-btn-primary::after, .av-orbit, .av-glitch::before, .av-glitch::after,
   .av-rise, .av-stagger > *, .av-boot, .av-sheet, .av-dot, .av-tab-bar {
     animation: none;
