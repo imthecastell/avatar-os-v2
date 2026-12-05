@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Credits from '@/components/builder/Credits'
 import dynamic from 'next/dynamic'
 import type { AvatarState, Layer, Asset, SiteSettings, Collection } from '@/types'
 import { makeT } from '@/lib/i18n/dict'
@@ -21,8 +22,25 @@ interface Props {
   onEnter:        (unlock: { keywordId: string } | null) => void
 }
 
+const DEFAULT_INSTAGRAM = 'https://www.instagram.com/manueltoorres/'
+
+/** Saca el @usuario de una URL de Instagram (instagram.com/usuario/…) */
+function instagramHandle(url: string): string | null {
+  const m = url.match(/instagram\.com\/([A-Za-z0-9._]+)/i)
+  return m ? `@${m[1]}` : null
+}
+
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 const SOCIAL_ICONS: Record<string, string> = {
-  socialInstagram: '📷',
   socialTiktok:    '🎵',
   socialTwitter:   '🐦',
   socialWebsite:   '🌐',
@@ -42,7 +60,7 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
   const creatorState: AvatarState | null = settings?.creatorAvatarState ?? null
 
   const socials = (['socialInstagram', 'socialTiktok', 'socialTwitter', 'socialWebsite'] as const)
-    .map(key => ({ key, url: settings?.[key] }))
+    .map(key => ({ key, url: key === 'socialInstagram' ? (settings?.[key] || DEFAULT_INSTAGRAM) : settings?.[key] }))
     .filter((s): s is { key: typeof s.key; url: string } => !!s.url)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -116,8 +134,21 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
             <p className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.25)' }}>
               {t('followUs')}
             </p>
-            <div className="flex gap-2">
-              {socials.map(s => (
+            <div className="flex flex-wrap justify-center gap-2">
+              {socials.map(s => s.key === 'socialInstagram' ? (
+                <a
+                  key={s.key}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Instagram ${instagramHandle(s.url) ?? ''}`}
+                  className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-semibold text-white fx-tap"
+                  style={{ background: 'linear-gradient(45deg,#f58529,#dd2a7b 45%,#8134af 75%,#515bd4)', boxShadow: '0 2px 12px rgba(221,42,123,0.35)' }}
+                >
+                  <InstagramIcon />
+                  {instagramHandle(s.url) ?? 'Instagram'}
+                </a>
+              ) : (
                 <a
                   key={s.key}
                   href={s.url}
@@ -179,6 +210,8 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
             <p className="text-[10px] text-center mt-1.5" style={{ color: '#fca5a5' }}>{t('wrongCode')}</p>
           )}
         </div>
+
+        <Credits locale={locale} />
 
       </div>
     </div>

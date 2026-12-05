@@ -12,6 +12,7 @@ import AvatarStage, { type AvatarStageHandle } from '@/components/builder/Avatar
 import WelcomeScreen from '@/components/builder/WelcomeScreen'
 import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
 import ColorSwatchPicker, { type Swatch } from '@/components/builder/ColorSwatchPicker'
+import Credits from '@/components/builder/Credits'
 import Link from 'next/link'
 
 // Elige el idioma más cercano dentro de un registro { es, en, nl, fr, ...resto }
@@ -138,6 +139,8 @@ const WIZARD_FLOW: { keys: string[]; emoji: string; es: string; en: string; nl: 
 ]
 
 const WIZARD_DONE_KEY = 'avatarOS.wizardDone'
+const MUSIC_OFF_KEY   = 'avatarOS.musicOff'
+const MUSIC_SRC       = '/audio/la-noche-sonrie.mp3'
 
 // ── Helpers ───────────────────────────────────────────────
 function buildInitialState(collection: Collection | null, layers: Layer[], assets: Asset[], defaults: LayerDefault[]): AvatarState {
@@ -308,6 +311,55 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   const [shareUrl, setShareUrl]   = useState<string | null>(null)
   const [showWelcome, setShowWelcome] = useState(true)
   const stageRef                  = useRef<AvatarStageHandle | null>(null)
+
+  // Música de fondo — los navegadores solo permiten sonido tras un toque del
+  // usuario, así que arranca al entrar desde la bienvenida. La preferencia
+  // de silencio se recuerda entre visitas.
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [musicOn, setMusicOn] = useState(true)
+  useEffect(() => { setMusicOn(localStorage.getItem(MUSIC_OFF_KEY) !== '1') }, [])
+
+  function startMusic() {
+    if (!audioRef.current) {
+      const a = new Audio(MUSIC_SRC)
+      a.loop = true
+      a.volume = 0.35
+      audioRef.current = a
+    }
+    audioRef.current.play().catch(() => { /* bloqueado por el navegador — el botón permite reintentar */ })
+  }
+
+  function toggleMusic() {
+    const next = !musicOn
+    setMusicOn(next)
+    localStorage.setItem(MUSIC_OFF_KEY, next ? '0' : '1')
+    if (next) startMusic()
+    else audioRef.current?.pause()
+  }
+
+  // Pausar al salir de la pestaña / bloquear el teléfono y reanudar al volver
+  useEffect(() => {
+    const onVis = () => {
+      const a = audioRef.current
+      if (!a) return
+      if (document.hidden) a.pause()
+      else if (musicOn) a.play().catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [musicOn])
+
+  useEffect(() => () => { audioRef.current?.pause() }, [])
+
+  // Respaldo: si el navegador bloqueó el arranque (ej. Safari tras validar la
+  // palabra clave en red), la música empieza con el primer toque en el builder
+  useEffect(() => {
+    if (showWelcome || !musicOn) return
+    const onTap = () => { if (!audioRef.current || audioRef.current.paused) startMusic() }
+    document.addEventListener('pointerdown', onTap, { once: true })
+    return () => document.removeEventListener('pointerdown', onTap)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWelcome, musicOn])
 
   // FX — solo afectan la UI mientras se arma el avatar; el PNG exportado es estático
   const [popTick,  setPopTick]  = useState(0)   // pop del canvas al elegir pieza/color
@@ -531,6 +583,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
         settings={settings ?? null}
         onEnter={unlock => {
           if (unlock) unlockKeyword(unlock.keywordId)
+          if (musicOn) startMusic()
           setShowWelcome(false)
         }}
       />
@@ -559,6 +612,16 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.5)' }}
           >
             ↺
+          </button>
+          <button
+            onClick={toggleMusic}
+            aria-label={musicOn ? t('musicOn') : t('musicOff')}
+            title={musicOn ? t('musicOn') : t('musicOff')}
+            aria-pressed={musicOn}
+            className="text-xs px-2.5 py-1 rounded-lg fx-tap"
+            style={{ background: 'rgba(255,255,255,0.06)', color: musicOn ? '#c4b5fd' : 'rgba(255,255,255,0.4)' }}
+          >
+            {musicOn ? '♪' : '🔇'}
           </button>
           <LocaleSwitcher locale={locale} onChange={changeLocale} />
           <button
@@ -799,6 +862,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             >
               ↺ {t('startOver')}
             </button>
+            <div className="mt-1"><Credits locale={locale} /></div>
           </div>
           </>)}
         </aside>
