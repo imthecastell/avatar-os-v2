@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import ConfettiBurst from '@/components/builder/ConfettiBurst'
 import { renderFramedShare } from '@/lib/engine/share-frame'
 import { makeT } from '@/lib/i18n/dict'
-import { IconShare, IconDownload, IconFrameImg, IconClose, IconSparkles } from '@/components/ui/Icons'
+import { IconShare, IconDownload, IconFrameImg, IconClose, IconSparkles, IconReset } from '@/components/ui/Icons'
+import { pickVideoMime, recordReveal, REVEAL_W, REVEAL_H } from '@/lib/engine/reveal-clip'
 
 interface Props {
   dataUrl:       string
@@ -78,6 +79,48 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
     }
   }
 
+  // ── Reveal en video (carta que se voltea) ─────────────
+  const [mode, setMode]           = useState<'image' | 'reveal'>('image')
+  const [canReveal, setCanReveal] = useState(false)
+  const [clip, setClip]           = useState<{ url: string; file: File } | null>(null)
+  const [progress, setProgress]   = useState<number | null>(null)
+  const revealCanvas              = useRef<HTMLCanvasElement>(null)
+  useEffect(() => { setCanReveal(!!pickVideoMime()) }, [])
+  useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url) }, [clip])
+
+  async function makeReveal() {
+    if (!revealCanvas.current || progress !== null) return
+    setClip(null)
+    setProgress(0)
+    try {
+      const { blob, ext, mime } = await recordReveal(
+        revealCanvas.current, dataUrl,
+        { title, subtitle, footer: window.location.host },
+        p => setProgress(p),
+      )
+      const file = new File([blob], `avatar-reveal-${Date.now()}.${ext}`, { type: mime })
+      setClip({ url: URL.createObjectURL(blob), file })
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  // Al abrir la pestaña Reveal se graba sola la primera vez
+  useEffect(() => {
+    if (mode === 'reveal' && !clip && progress === null) makeReveal()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode])
+
+  async function shareClip() {
+    if (!clip) return
+    try {
+      if (navigator.canShare && !navigator.canShare({ files: [clip.file] })) { downloadUrl(clip.url, clip.file.name); return }
+      await navigator.share({ title: t('myAvatarShareTitle'), files: [clip.file] })
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') downloadUrl(clip.url, clip.file.name)
+    }
+  }
+
   return (
     <div
       className="av-app fixed inset-0 z-50 flex items-center justify-center p-4 fx-fade-in"
@@ -114,6 +157,49 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
           />
         </div>
 
+        {canReveal && (
+          <div className="px-5 pb-3 shrink-0">
+            <div className="grid grid-cols-2 p-1 rounded-xl" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid var(--av-line)' }}>
+              {(['image', 'reveal'] as const).map(m => (
+                <button
+                  key={m}
+                  onClick={() => setMode(m)}
+                  aria-pressed={mode === m}
+                  className="h-8 rounded-lg text-xs font-semibold transition-all fx-tap"
+                  style={mode === m
+                    ? { background: 'linear-gradient(120deg, rgba(245,194,90,0.25), rgba(232,137,43,0.3))', color: '#fde6aa', boxShadow: 'inset 0 0 0 1px rgba(245,194,90,0.4)' }
+                    : { color: 'var(--av-text-dim)' }}
+                >
+                  {m === 'image' ? t('tabImage') : `✦ ${t('tabReveal')}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {mode === 'reveal' ? (
+          <div className="flex-1 min-h-0 overflow-y-auto relative">
+            {/* Mientras graba se ve el canvas en vivo; luego el video en bucle */}
+            <canvas
+              ref={revealCanvas}
+              width={REVEAL_W} height={REVEAL_H}
+              className="w-full"
+              style={{ aspectRatio: '9/16', display: clip ? 'none' : 'block', background: '#180a0c' }}
+            />
+            {clip && (
+              <video src={clip.url} autoPlay loop muted playsInline className="w-full" style={{ aspectRatio: '9/16', background: '#180a0c' }} />
+            )}
+            {progress !== null && (
+              <div className="absolute left-4 right-4 bottom-4 av-glass rounded-xl px-3 py-2">
+                <p className="av-mono text-[9px] uppercase mb-1.5" style={{ color: '#fde6aa' }}>{t('revealMaking')}</p>
+                <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.1)' }}>
+                  <div className="h-full rounded-full" style={{ width: `${Math.round(progress * 100)}%`, background: 'var(--av-grad)' }} />
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+        <>
         {/* Preview — con scroll propio: la versión enmarcada es 9:16 y en
             pantallas bajas (ej. iPhone SE) no siempre cabe entera junto con
             los botones de abajo */}
@@ -126,8 +212,39 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
             style={{ aspectRatio: framedUrl ? '9/16' : '1/1', background: 'rgba(255,255,255,0.03)' }}
           />
         </div>
+        </>
+        )}
 
         {/* Actions — en móvil compartir es la acción principal (abre Instagram, WhatsApp, LINE…) */}
+        {mode === 'reveal' ? (
+        <div className="p-4 space-y-2 shrink-0">
+          {canShare && (
+            <button
+              onClick={shareClip}
+              disabled={!clip}
+              className="av-btn-primary w-full text-sm font-semibold h-12 rounded-2xl flex items-center justify-center gap-2 disabled:cursor-wait"
+            >
+              <IconShare size={16} /> {t('shareVideo')}
+            </button>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => clip && downloadUrl(clip.url, clip.file.name)}
+              disabled={!clip}
+              className={`${canShare ? 'av-btn-ghost' : 'av-btn-primary font-semibold'} text-xs font-medium h-10 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50`}
+            >
+              <IconDownload size={14} /> {t('saveVideo')}
+            </button>
+            <button
+              onClick={makeReveal}
+              disabled={progress !== null}
+              className="av-btn-ghost text-xs font-medium h-10 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50"
+            >
+              <IconReset size={14} /> {t('redoReveal')}
+            </button>
+          </div>
+        </div>
+        ) : (
         <div className="p-4 space-y-2 shrink-0">
           {canShare && (
             <button
@@ -152,6 +269,7 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
             </button>
           </div>
         </div>
+        )}
       </div>
 
       <a ref={linkRef} className="hidden" />

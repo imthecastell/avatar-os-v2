@@ -16,6 +16,7 @@ import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
 import ColorSwatchPicker, { type Swatch } from '@/components/builder/ColorSwatchPicker'
 import Credits from '@/components/builder/Credits'
 import TechBackdrop from '@/components/ui/TechBackdrop'
+import { gradeCss } from '@/lib/engine/color-grade'
 import { LayerIcon, IconSparkles, IconDice, IconReset, IconMusic, IconMute, IconArrowLeft, IconArrowRight, IconKey, IconUnlock, IconCheck, IconClose, IconNone } from '@/components/ui/Icons'
 import Link from 'next/link'
 
@@ -1175,7 +1176,7 @@ function Thumb({ src, alt }: { src: string; alt: string }) {
       <Image
         src={src} alt={alt} fill unoptimized
         className="object-cover transition-opacity duration-200"
-        style={{ opacity: loaded ? 1 : 0 }}
+        style={{ opacity: loaded ? 1 : 0, filter: gradeCss }}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
       />

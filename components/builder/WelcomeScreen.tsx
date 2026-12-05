@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Credits from '@/components/builder/Credits'
 import TechBackdrop from '@/components/ui/TechBackdrop'
+import { gradeCss } from '@/lib/engine/color-grade'
 import { IconSparkles, IconKey, IconUnlock, IconArrowRight } from '@/components/ui/Icons'
 import dynamic from 'next/dynamic'
 import type { AvatarState, Layer, Asset, SiteSettings, Collection } from '@/types'
@@ -114,7 +115,9 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
               style={{ boxShadow: '0 30px 70px rgba(0,0,0,0.8), 0 0 50px rgba(232,137,43,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
             >
               {creatorState ? (
-                <AvatarCanvas state={creatorState} layers={layers} assets={assets} size={800} />
+                <div className="w-full h-full" style={{ filter: gradeCss }}>
+                  <AvatarCanvas state={creatorState} layers={layers} assets={assets} size={800} />
+                </div>
               ) : (
                 <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgba(245,194,90,0.2), rgba(232,137,43,0.15))', color: '#e8892b' }}>
                   <IconSparkles size={48} />
