@@ -238,6 +238,21 @@ body {
   100% { transform: translate(0, -112vh) scale(calc(var(--s) * 0.55)); opacity: 0; }
 }
 
+/* Polvo que brota del avatar al elegir una pieza */
+.av-dust {
+  position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 0%, #ffe3a0 35%, #ffb84d 60%, rgba(232,137,43,0) 80%);
+  box-shadow: 0 0 10px 3px rgba(255,200,100,0.75), 0 0 22px 6px rgba(255,150,50,0.3);
+  opacity: 0;
+  animation-name: av-dust; animation-timing-function: cubic-bezier(.2,.7,.3,1); animation-fill-mode: both;
+}
+@keyframes av-dust {
+  0%   { transform: translate(0, 0) scale(calc(var(--s) * 0.3)); opacity: 0; }
+  15%  { opacity: 1; transform: translate(calc(var(--dx) * 0.2), calc(var(--dy) * 0.15)) scale(var(--s)); }
+  60%  { opacity: 0.85; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(calc(var(--s) * 0.4)); opacity: 0; }
+}
+
 .av-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(10,3,4,0.85) 100%); }
 
 /* ── Vidrio ── */
@@ -417,7 +432,7 @@ body {
   .fx-float, .fx-breathe, .fx-pop-a, .fx-pop-b, .fx-dice,
   .fx-slide-up, .fx-item-in, .fx-confetti-piece, .fx-modal-in,
   .fx-fade-in, .fx-shimmer, .fx-blink,
-  .av-blob, .av-grid, .av-stars, .av-lantern, .av-ring::before, .av-scan::after, .av-flash,
+  .av-blob, .av-grid, .av-stars, .av-lantern, .av-dust, .av-ring::before, .av-scan::after, .av-flash,
   .av-btn-primary, .av-btn-primary::after, .av-orbit, .av-glitch::before, .av-glitch::after,
   .av-rise, .av-stagger > *, .av-boot, .av-sheet, .av-dot, .av-tab-bar {
     animation: none;

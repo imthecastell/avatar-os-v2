@@ -8,6 +8,7 @@ import { pickThumb } from '@/lib/thumb'
 import { makeT } from '@/lib/i18n/dict'
 import ExportModal from '@/components/builder/ExportModal'
 import ConfettiBurst from '@/components/builder/ConfettiBurst'
+import DustBurst from '@/components/builder/DustBurst'
 import AvatarStage, { type AvatarStageHandle } from '@/components/builder/AvatarStage'
 import WelcomeScreen from '@/components/builder/WelcomeScreen'
 import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
@@ -659,6 +660,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
               />
               {popTick > 0 && <span key={popTick} className="av-flash" />}
             </div>
+            {popTick > 0 && <DustBurst key={`dust-${popTick}`} />}
             {burstId > 0 && <ConfettiBurst key={burstId} />}
 
             {/* etiqueta en vivo */}

@@ -11,6 +11,13 @@ const LANTERNS = [
   { x: '77%', d: '25s', delay: '15s',  s: 0.75, sway: '-12px' },
   { x: '90%', d: '22s', delay: '1.5s', s: 0.9,  sway: '14px' },
   { x: '44%', d: '30s', delay: '18s',  s: 0.5,  sway: '8px' },
+  { x: '15%', d: '23s', delay: '10s',  s: 0.55, sway: '-10px' },
+  { x: '29%', d: '18s', delay: '4s',   s: 0.45, sway: '12px' },
+  { x: '58%', d: '26s', delay: '13s',  s: 0.8,  sway: '-16px' },
+  { x: '71%', d: '17s', delay: '7s',   s: 0.5,  sway: '9px' },
+  { x: '84%', d: '29s', delay: '20s',  s: 0.65, sway: '-8px' },
+  { x: '96%', d: '21s', delay: '11s',  s: 0.45, sway: '-14px' },
+  { x: '3%',  d: '26s', delay: '16s',  s: 0.6,  sway: '12px' },
 ]
 // Solo CSS (transform/opacity) — no afecta el PNG exportado.
 export default function TechBackdrop({ grid = true }: { grid?: boolean }) {
