@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { LOCALE_META, type Locale } from '@/lib/i18n/dict'
+import { IconGlobe } from '@/components/ui/Icons'
 
 export default function LocaleSwitcher({ locale, onChange }: { locale: string; onChange: (l: string) => void }) {
   const [open, setOpen] = useState(false)
@@ -23,10 +24,10 @@ export default function LocaleSwitcher({ locale, onChange }: { locale: string; o
       <button
         ref={btnRef}
         onClick={toggle}
-        className="text-xs px-2 py-1 rounded-lg fx-tap flex items-center gap-1"
-        style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.6)' }}
+        aria-label={current.label}
+        className="av-chip h-8 px-2 rounded-xl flex items-center gap-1 text-[10px] av-mono uppercase"
       >
-        {current.flag}
+        <IconGlobe size={14} /> {locale}
       </button>
       {/* Portal directo a <body> — evita quedar atrapado detrás del canvas del
           avatar o cualquier otro ancestro con su propio stacking context. */}
@@ -34,17 +35,17 @@ export default function LocaleSwitcher({ locale, onChange }: { locale: string; o
         <>
           <div className="fixed inset-0 z-[999]" onClick={() => setOpen(false)} />
           <div
-            className="fixed rounded-xl overflow-hidden z-[1000] fx-fade-in"
-            style={{ top: pos.top, right: pos.right, background: '#161624', border: '1px solid rgba(255,255,255,0.08)', minWidth: 130 }}
+            className="fixed rounded-2xl overflow-hidden z-[1000] fx-modal-in av-glass p-1"
+            style={{ top: pos.top, right: pos.right, minWidth: 150, fontFamily: "'Space Grotesk', sans-serif", boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}
           >
             {(Object.keys(LOCALE_META) as Locale[]).map(l => (
               <button
                 key={l}
                 onClick={() => { onChange(l); setOpen(false) }}
-                className="w-full text-left text-xs px-3 py-2 flex items-center gap-2 fx-tap"
+                className="w-full text-left text-xs px-3 py-2 rounded-xl flex items-center gap-2 fx-tap"
                 style={{
-                  background: l === locale ? 'rgba(124,58,237,0.2)' : 'transparent',
-                  color: l === locale ? '#c4b5fd' : 'rgba(255,255,255,0.6)',
+                  background: l === locale ? 'linear-gradient(90deg, rgba(45,212,191,0.18), rgba(233,185,73,0.12))' : 'transparent',
+                  color: l === locale ? '#99f6e4' : 'rgba(245,232,210,0.7)',
                 }}
               >
                 <span>{LOCALE_META[l].flag}</span> {LOCALE_META[l].label}

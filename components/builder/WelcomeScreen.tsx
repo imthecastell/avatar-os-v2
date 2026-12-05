@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Credits from '@/components/builder/Credits'
+import TechBackdrop from '@/components/ui/TechBackdrop'
+import { IconSparkles, IconKey, IconUnlock, IconArrowRight } from '@/components/ui/Icons'
 import dynamic from 'next/dynamic'
 import type { AvatarState, Layer, Asset, SiteSettings, Collection } from '@/types'
 import { makeT } from '@/lib/i18n/dict'
@@ -78,52 +80,56 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
   }
 
   return (
-    <div
-      className="h-screen w-full flex flex-col items-center overflow-y-auto relative fx-fade-in bg-castells"
-      style={{ color: 'white' }}
-    >
-      {/* Textura decorativa de fondo */}
-      <div className="absolute inset-0 pointer-events-none opacity-40 bg-castells-texture" />
+    <div className="av-app h-screen w-full flex flex-col items-center overflow-y-auto relative">
+      <TechBackdrop />
 
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-4 right-4 z-20">
         <LocaleSwitcher locale={locale} onChange={onLocaleChange} />
       </div>
 
-      <div className="relative w-full max-w-sm flex flex-col items-center px-6 pt-10 pb-8 gap-6">
+      <div className="relative z-10 w-full max-w-sm flex flex-col items-center px-6 pt-10 pb-8 gap-6 av-stagger">
 
         {/* Proyecto */}
         <div className="text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em]" style={{ color: '#a78bfa' }}>
-            Castells Season 6
+          <p className="av-mono text-[9px] uppercase mb-2 flex items-center justify-center gap-2" style={{ color: 'var(--av-cyan)' }}>
+            <span className="av-dot" style={{ background: '#2dd4bf', boxShadow: '0 0 8px #2dd4bf' }} /> Avatar OS · Season 6
           </p>
-          <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          <h1 className="av-display av-glitch text-2xl font-bold leading-none av-grad-text" data-text="CASTELLS">
+            CASTELLS
+          </h1>
+          <p className="av-display text-[11px] mt-2" style={{ color: 'var(--av-text-dim)' }}>
             Pursuit of Consciencia
           </p>
         </div>
 
-        {/* Avatar del creador */}
-        <div className="relative w-48 h-48 fx-float">
-          <div className="absolute inset-0 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, #7c3aed, transparent 70%)' }} />
-          <div
-            className="relative w-full h-full rounded-[32px] overflow-hidden"
-            style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.08)' }}
-          >
-            {creatorState ? (
-              <AvatarCanvas state={creatorState} layers={layers} assets={assets} size={800} />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-4xl" style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.25), rgba(168,85,247,0.1))' }}>
-                ✦
-              </div>
-            )}
+        {/* Avatar del creador — dentro de un arco, con órbitas */}
+        <div className="relative w-52 h-52 mt-4 mb-2">
+          <div className="av-arch" style={{ width: '128%', top: '-22%', bottom: '-6%' }} />
+          <div className="absolute -inset-4 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, rgba(219,39,119,0.8), rgba(45,212,191,0.35) 50%, transparent 72%)' }} />
+          <div className="av-orbit" />
+          <div className="av-orbit av-orbit-2" />
+          <div className="fx-float w-full h-full">
+            <div
+              className="av-ring relative w-full h-full rounded-[34px] overflow-hidden"
+              style={{ boxShadow: '0 30px 70px rgba(0,0,0,0.8), 0 0 50px rgba(233,185,73,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
+            >
+              {creatorState ? (
+                <AvatarCanvas state={creatorState} layers={layers} assets={assets} size={800} />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgba(45,212,191,0.2), rgba(233,185,73,0.15))', color: '#e9b949' }}>
+                  <IconSparkles size={48} />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Mensaje de bienvenida */}
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-1.5">
           {settings?.creatorName && (
-            <p className="text-xs font-semibold" style={{ color: '#c4b5fd' }}>{settings.creatorName}</p>
+            <p className="av-mono text-[10px] uppercase" style={{ color: '#e9b949' }}>◆ {settings.creatorName} ◆</p>
           )}
-          <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>
+          <p className="text-sm leading-relaxed" style={{ color: 'rgba(251,243,228,0.82)' }}>
             {message ?? '✦'}
           </p>
         </div>
@@ -131,7 +137,7 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
         {/* Redes sociales */}
         {socials.length > 0 && (
           <div className="flex flex-col items-center gap-2">
-            <p className="text-[9px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.25)' }}>
+            <p className="av-mono text-[9px] uppercase" style={{ color: 'var(--av-text-dim)' }}>
               {t('followUs')}
             </p>
             <div className="flex flex-wrap justify-center gap-2">
@@ -143,7 +149,7 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
                   rel="noopener noreferrer"
                   aria-label={`Instagram ${instagramHandle(s.url) ?? ''}`}
                   className="h-9 px-3.5 rounded-full flex items-center gap-2 text-xs font-semibold text-white fx-tap"
-                  style={{ background: 'linear-gradient(45deg,#f58529,#dd2a7b 45%,#8134af 75%,#515bd4)', boxShadow: '0 2px 12px rgba(221,42,123,0.35)' }}
+                  style={{ background: 'linear-gradient(45deg,#f58529,#dd2a7b 45%,#8134af 75%,#515bd4)', boxShadow: '0 4px 18px rgba(221,42,123,0.4)' }}
                 >
                   <InstagramIcon />
                   {instagramHandle(s.url) ?? 'Instagram'}
@@ -154,8 +160,7 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-base fx-tap"
-                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  className="av-chip w-9 h-9 rounded-full flex items-center justify-center text-base"
                 >
                   {SOCIAL_ICONS[s.key]}
                 </a>
@@ -167,20 +172,15 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
         {/* CTA principal */}
         <button
           onClick={() => onEnter(null)}
-          className="w-full text-sm font-semibold py-3 rounded-2xl fx-shimmer fx-tap mt-2"
-          style={{
-            background: 'linear-gradient(90deg,#6d28d9,#9333ea,#c084fc,#9333ea,#6d28d9)',
-            color: 'white',
-            boxShadow: '0 4px 24px rgba(124,58,237,0.4)',
-          }}
+          className="av-btn-primary w-full h-13 py-3.5 text-sm font-semibold rounded-2xl mt-1 flex items-center justify-center gap-2"
         >
-          ✨ {t('welcomeCta')}
+          <IconSparkles size={17} /> {t('welcomeCta')}
         </button>
 
         {/* Palabra clave */}
-        <div className="w-full">
-          <p className="text-[10px] text-center mb-2" style={{ color: 'rgba(255,255,255,0.3)' }}>
-            {t('haveKeyword')}
+        <div className="w-full av-glass rounded-2xl p-3.5">
+          <p className="av-mono text-[9px] uppercase text-center mb-2.5 flex items-center justify-center gap-1.5" style={{ color: 'var(--av-text-dim)' }}>
+            <IconKey size={11} /> {t('haveKeyword')}
           </p>
           <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <input
@@ -189,25 +189,19 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
               onChange={e => { setKeyword(e.target.value.toUpperCase()); setStatus('idle') }}
               placeholder={t('keywordPlaceholder')}
               disabled={status === 'loading'}
-              className="w-full text-xs rounded-xl px-3 py-2.5 focus:outline-none transition-colors"
-              style={{
-                background: 'rgba(255,255,255,0.05)',
-                border: status === 'err' ? '1px solid rgba(239,68,68,0.6)' : '1px solid rgba(255,255,255,0.1)',
-                color: 'white',
-                letterSpacing: '0.05em',
-              }}
+              className="av-input av-mono w-full text-xs rounded-xl px-3 h-10 text-center"
+              style={status === 'err' ? { borderColor: 'rgba(244,63,94,0.7)' } : undefined}
             />
             <button
               type="submit"
               disabled={status === 'loading'}
-              className="w-full text-xs font-semibold px-4 py-2.5 rounded-xl fx-tap shrink-0 disabled:opacity-50"
-              style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.8)', border: '1px solid rgba(255,255,255,0.1)' }}
+              className="av-btn-ghost w-full text-xs font-semibold h-10 rounded-xl disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
-              {status === 'loading' ? '…' : keyword.trim() ? t('unlockExperience') : t('continueToBuilder')}
+              {status === 'loading' ? '…' : keyword.trim() ? <><IconUnlock size={13} /> {t('unlockExperience')}</> : <>{t('continueToBuilder')} <IconArrowRight size={13} /></>}
             </button>
           </form>
           {status === 'err' && (
-            <p className="text-[10px] text-center mt-1.5" style={{ color: '#fca5a5' }}>{t('wrongCode')}</p>
+            <p className="text-[10px] text-center mt-1.5" style={{ color: '#fda4af' }}>{t('wrongCode')}</p>
           )}
         </div>
 
