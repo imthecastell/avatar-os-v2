@@ -102,7 +102,6 @@ function glowDot(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
 export interface RevealOptions {
   title:    string
   subtitle: string
-  footer:   string
   /** Capas separadas para el parallax; sin ellas se usa la imagen plana */
   layers?:  RevealLayers
 }
@@ -386,13 +385,6 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
 
     updateBurst(dt)
 
-    // pie con el sitio
-    ctx.globalAlpha = hold ? 0 : show ? 1 : clamp((t - 3.2) / 0.6)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = 'rgba(253,230,170,0.8)'
-    ctx.font = '500 20px Prompt, sans-serif'
-    ctx.fillText(opts.footer, cx, REVEAL_H - 90)
-    ctx.globalAlpha = 1
   }
 
   return draw

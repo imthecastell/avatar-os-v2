@@ -57,7 +57,7 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
     if (phase === 'asking' || phase === 'playing' || phase === 'done' || !canvasRef.current) return
     let cancelled = false
     let player: RevealPlayer | null = null
-    createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: code ? `${window.location.host}  ·  ${formatCode(code)}` : window.location.host, layers }).then(p => {
+    createReveal(canvasRef.current, dataUrl, { title, subtitle, layers }).then(p => {
       player = p
       if (cancelled) { p.dispose(); return }
       playerRef.current = p
