@@ -33,7 +33,7 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
   const playerRef                   = useRef<RevealPlayer | null>(null)
   const [nameInput, setNameInput]   = useState('')
   const [avatarName, setAvatarName] = useState('') // con debounce — la carta se re-prepara al terminar de escribir
-  const [phase, setPhase]           = useState<'loading' | 'ready' | 'playing' | 'done'>('loading')
+  const [phase, setPhase]           = useState<'loading' | 'ready' | 'asking' | 'playing' | 'done'>('loading')
   const [clip, setClip]             = useState<{ url: string; name: string } | null>(null)
   const [live, setLive]             = useState(false)   // vitrina con inclinación (en vez del video en bucle)
   const [copied, setCopied]         = useState(false)
@@ -54,7 +54,7 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
   // Prepara la carta boca abajo (y la vuelve a preparar si cambia el nombre
   // antes de revelarla)
   useEffect(() => {
-    if (phase === 'playing' || phase === 'done' || !canvasRef.current) return
+    if (phase === 'asking' || phase === 'playing' || phase === 'done' || !canvasRef.current) return
     let cancelled = false
     let player: RevealPlayer | null = null
     createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: code ? `${window.location.host}  ·  ${formatCode(code)}` : window.location.host, layers }).then(p => {
@@ -77,8 +77,11 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
 
   async function reveal() {
     if (phase !== 'ready' || !playerRef.current) return
-    // El permiso de movimiento (iPhone) debe pedirse dentro del toque
-    const tiltOk = enableTilt()
+    // El permiso de movimiento (iPhone) debe pedirse dentro del toque, y la
+    // carta espera la respuesta: si se voltease mientras el aviso de Safari
+    // está encima, el reveal pasaría por detrás sin que se vea.
+    setPhase('asking')
+    const tiltOk = await enableTilt()
     setPhase('playing')
     // El nombre que se escribió queda guardado con el código
     if (code && askName && avatarName) {
@@ -88,7 +91,7 @@ export default function ExportModal({ dataUrl, layers, code, presetName, hideCom
     if (result) setClip({ url: URL.createObjectURL(result.blob), name: `avatar-reveal-${Date.now()}.${result.ext}` })
     // Con movimiento: la carta queda en vivo y se inclina con el teléfono.
     // Sin él: el video del reveal en bucle.
-    if (await tiltOk) { playerRef.current.showcase(); setLive(true) }
+    if (tiltOk) { playerRef.current.showcase(); setLive(true) }
     setPhase('done')
   }
 
