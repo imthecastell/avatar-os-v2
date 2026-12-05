@@ -14,6 +14,8 @@ export const DICT = {
   front:              { es: 'Frente',                                    en: 'Front',                         nl: 'Voorkant',                          fr: 'Devant' },
   back:               { es: 'Trasero',                                   en: 'Back',                          nl: 'Achterkant',                        fr: 'Arrière' },
   color:              { es: 'Color',                                     en: 'Color',                         nl: 'Kleur',                             fr: 'Couleur' },
+  fantasy:            { es: 'Fantasía',                                  en: 'Fantasy',                       nl: 'Fantasie',                          fr: 'Fantaisie' },
+  hairColor:          { es: 'Color de cabello',                          en: 'Hair color',                    nl: 'Haarkleur',                         fr: 'Couleur des cheveux' },
   customColor:        { es: 'Color personalizado',                       en: 'Custom color',                  nl: 'Aangepaste kleur',                  fr: 'Couleur personnalisée' },
   customizeColor:     { es: 'Personalizar color',                        en: 'Customize color',               nl: 'Kleur aanpassen',                   fr: 'Personnaliser la couleur' },
   secretCode:         { es: 'CÓDIGO SECRETO',                            en: 'SECRET CODE',                   nl: 'GEHEIME CODE',                      fr: 'CODE SECRET' },

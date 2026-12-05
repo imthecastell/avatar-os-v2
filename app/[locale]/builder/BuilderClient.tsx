@@ -11,6 +11,7 @@ import ConfettiBurst from '@/components/builder/ConfettiBurst'
 import AvatarStage, { type AvatarStageHandle } from '@/components/builder/AvatarStage'
 import WelcomeScreen from '@/components/builder/WelcomeScreen'
 import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
+import ColorSwatchPicker, { type Swatch } from '@/components/builder/ColorSwatchPicker'
 import Link from 'next/link'
 
 // Elige el idioma más cercano dentro de un registro { es, en, nl, fr, ...resto }
@@ -77,36 +78,51 @@ const LAYER_META: Record<string, { emoji: string; es: string; en: string; nl: st
   'hat':          { emoji: '🎩', es: 'Sombrero',   en: 'Hat',        nl: 'Hoed',        fr: 'Chapeau' },
 }
 
-// Fallback si la colección no tiene paleta configurada en Admin → Colores
-// (tabla color_palettes) — paleta oficial Twemoji (modificadores Fitzpatrick) + 3 fantasía
-const DEFAULT_SKIN_TONES = [
-  { hex: '#F7DECE', emoji: '🏻', fantasy: false },
-  { hex: '#F3D2A2', emoji: '🏼', fantasy: false },
-  { hex: '#D5AB88', emoji: '🏽', fantasy: false },
-  { hex: '#AF7E57', emoji: '🏾', fantasy: false },
-  { hex: '#7C533E', emoji: '🏿', fantasy: false },
-  { hex: '#FFDC5D', emoji: '🟡', fantasy: false },
-  { hex: '#8B5CF6', emoji: '💜', fantasy: true },
-  { hex: '#3B82F6', emoji: '💙', fantasy: true },
-  { hex: '#10B981', emoji: '💚', fantasy: true },
+// Tonos de piel fijos: siempre se ofrece el rango completo, de muy claro a
+// muy oscuro, más tonos de fantasía. Si el admin configuró una paleta de piel,
+// sus tonos extra se suman al final.
+type NamedSwatch = { hex: string; fantasy: boolean; es: string; en: string }
+const SKIN_TONES: NamedSwatch[] = [
+  { hex: '#FDE7D6', fantasy: false, es: 'Porcelana', en: 'Porcelain' },
+  { hex: '#F7D7C4', fantasy: false, es: 'Marfil',    en: 'Ivory' },
+  { hex: '#F1C9A5', fantasy: false, es: 'Durazno',   en: 'Peach' },
+  { hex: '#E0AC69', fantasy: false, es: 'Miel',      en: 'Honey' },
+  { hex: '#C68642', fantasy: false, es: 'Canela',    en: 'Cinnamon' },
+  { hex: '#A86B3C', fantasy: false, es: 'Caramelo',  en: 'Caramel' },
+  { hex: '#8D5524', fantasy: false, es: 'Bronce',    en: 'Bronze' },
+  { hex: '#6B3E26', fantasy: false, es: 'Cacao',     en: 'Cocoa' },
+  { hex: '#4A2C1D', fantasy: false, es: 'Ébano',     en: 'Ebony' },
+  { hex: '#2E1B12', fantasy: false, es: 'Obsidiana', en: 'Obsidian' },
+  { hex: '#FFDC5D', fantasy: true,  es: 'Dorado',    en: 'Gold' },
+  { hex: '#8B5CF6', fantasy: true,  es: 'Violeta',   en: 'Violet' },
+  { hex: '#3B82F6', fantasy: true,  es: 'Azul',      en: 'Blue' },
+  { hex: '#10B981', fantasy: true,  es: 'Esmeralda', en: 'Emerald' },
+  { hex: '#F472B6', fantasy: true,  es: 'Rosa',      en: 'Pink' },
+  { hex: '#9CA3AF', fantasy: true,  es: 'Piedra',    en: 'Stone' },
 ]
 
-// Fallback si la colección no tiene paleta configurada en Admin → Colores —
-// 8 tonos naturales + 3 de fantasía (mismo patrón — borde punteado + ✦)
-const DEFAULT_HAIR_COLORS = [
-  { hex: '#1A1A1A', fantasy: false }, // negro
-  { hex: '#3B2314', fantasy: false }, // castaño oscuro
-  { hex: '#6B3A2A', fantasy: false }, // castaño
-  { hex: '#A0522D', fantasy: false }, // caoba
-  { hex: '#C9A96E', fantasy: false }, // rubio oscuro
-  { hex: '#E8D5A3', fantasy: false }, // rubio
-  { hex: '#B22222', fantasy: false }, // pelirrojo
-  { hex: '#708090', fantasy: false }, // gris plateado
-  { hex: '#E91E8C', fantasy: true },  // rosa fantasía
-  { hex: '#7C3AED', fantasy: true },  // violeta fantasía
-  { hex: '#0EA5E9', fantasy: true },  // azul fantasía
+// Paleta básica de cabello si la colección no tiene una en Admin → Colores
+const DEFAULT_HAIR_COLORS: NamedSwatch[] = [
+  { hex: '#1A1A1A', fantasy: false, es: 'Negro',          en: 'Black' },
+  { hex: '#3B2314', fantasy: false, es: 'Castaño oscuro', en: 'Dark brown' },
+  { hex: '#6B3A2A', fantasy: false, es: 'Castaño',        en: 'Brown' },
+  { hex: '#A0522D', fantasy: false, es: 'Caoba',          en: 'Auburn' },
+  { hex: '#C9A96E', fantasy: false, es: 'Rubio oscuro',   en: 'Dark blond' },
+  { hex: '#E8D5A3', fantasy: false, es: 'Rubio',          en: 'Blond' },
+  { hex: '#B22222', fantasy: false, es: 'Pelirrojo',      en: 'Red' },
+  { hex: '#BFC5CC', fantasy: false, es: 'Canoso',         en: 'Silver' },
+  { hex: '#E91E8C', fantasy: true,  es: 'Rosa',           en: 'Pink' },
+  { hex: '#7C3AED', fantasy: true,  es: 'Violeta',        en: 'Violet' },
+  { hex: '#0EA5E9', fantasy: true,  es: 'Azul',           en: 'Blue' },
+  { hex: '#00B181', fantasy: true,  es: 'Verde',          en: 'Green' },
 ]
 
+// Paleta básica para cualquier asset con color editable sin muestras propias
+const BASIC_PALETTE = ['#FFFFFF', '#1A1A1A', '#9CA3AF', '#DC2626', '#F97316', '#FACC15', '#16A34A', '#0EA5E9', '#2563EB', '#7C3AED', '#EC4899', '#8B5E3C']
+
+function nameSwatches(list: NamedSwatch[], locale: string) {
+  return list.map(s => ({ hex: s.hex, fantasy: s.fantasy, name: locale === 'es' ? s.es : s.en }))
+}
 
 // ── Ruta guiada (solo la primera visita) ──────────────────
 // Cada paso muestra el panel de una o más capas; los pasos cuyas capas
@@ -279,8 +295,14 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
 
   // Paletas configurables en Admin → Colores; si la colección todavía no
   // tiene una guardada, se usa la interna por defecto.
-  const skinTones = colorPalettes.find(p => p.paletteKey === 'skin')?.swatches ?? DEFAULT_SKIN_TONES
-  const hairColors = colorPalettes.find(p => p.paletteKey === 'hair')?.swatches ?? DEFAULT_HAIR_COLORS
+  const adminSkin  = colorPalettes.find(p => p.paletteKey === 'skin')?.swatches ?? []
+  const skinTones  = [
+    ...nameSwatches(SKIN_TONES, locale),
+    ...adminSkin.filter(a => !SKIN_TONES.some(s => s.hex.toLowerCase() === a.hex.toLowerCase())),
+  ]
+  const adminHair  = colorPalettes.find(p => p.paletteKey === 'hair')?.swatches
+  const hairColors = adminHair?.length ? adminHair : nameSwatches(DEFAULT_HAIR_COLORS, locale)
+  const basicPalette = colorPalettes.find(p => p.paletteKey === 'clothing')?.swatches.map(s => s.hex) ?? BASIC_PALETTE
   const [exportUrl, setExportUrl] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
   const [shareUrl, setShareUrl]   = useState<string | null>(null)
@@ -643,6 +665,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
                         masterKeywordIds={masterKeywordIds}
                         skinTones={skinTones}
                         hairColors={hairColors}
+                        basicPalette={basicPalette}
                         locale={locale}
                       />
                     </div>
@@ -734,6 +757,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
               masterKeywordIds={masterKeywordIds}
               skinTones={skinTones}
               hairColors={hairColors}
+              basicPalette={basicPalette}
               locale={locale}
             />
           </div>
@@ -811,12 +835,13 @@ interface LayerPanelProps {
   onAssetTransform:    (assetId: string, transform: AssetTransform) => void
   colorUnlocks:        ColorUnlock[]
   masterKeywordIds:    string[]
-  skinTones:           { hex: string; fantasy: boolean; emoji?: string }[]
-  hairColors:          { hex: string; fantasy: boolean }[]
+  skinTones:           Swatch[]
+  hairColors:          Swatch[]
+  basicPalette:        string[]
   locale:              string
 }
 
-function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelectHair, onSkinChange, onHairColorChange, onExtraColorChange, assetTransform, onAssetTransform, colorUnlocks, masterKeywordIds, skinTones, hairColors, locale }: LayerPanelProps) {
+function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelectHair, onSkinChange, onHairColorChange, onExtraColorChange, assetTransform, onAssetTransform, colorUnlocks, masterKeywordIds, skinTones, hairColors, basicPalette, locale }: LayerPanelProps) {
   const t = makeT(locale)
   const layer = layers.find(l => l.layerKey === categoryKey)
 
@@ -829,36 +854,14 @@ function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelec
   if (categoryKey === 'head') {
     return (
       <div className="space-y-5">
-        <div>
-          <Divider label={t('skinTone')} />
-          <div className="flex flex-wrap gap-2.5 mt-3">
-            {skinTones.map(tone => {
-              const active = state.tokens['skin-color'] === tone.hex
-              return (
-                <button
-                  key={tone.hex}
-                  onClick={() => onSkinChange(tone.hex)}
-                  title={tone.emoji ?? tone.hex}
-                  className="w-9 h-9 rounded-full transition-all relative fx-tap shrink-0"
-                  style={{
-                    background: tone.hex,
-                    outline: active ? '2.5px solid #a78bfa' : tone.fantasy ? '1px dashed rgba(255,255,255,0.2)' : '1px solid rgba(255,255,255,0.1)',
-                    outlineOffset: active ? 2 : 0,
-                    transform: active ? 'scale(1.15)' : undefined,
-                    boxShadow: active ? `0 0 14px ${tone.hex}80` : undefined,
-                  }}
-                >
-                  {tone.fantasy && (
-                    <span className="absolute -top-1 -right-1 text-[8px] leading-none">✦</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-[9px] mt-2" style={{ color: 'rgba(255,255,255,0.2)' }}>
-            {t('fantasyHint')}
-          </p>
-        </div>
+        <ColorSwatchPicker
+          label={t('skinTone')}
+          value={state.tokens['skin-color']}
+          swatches={skinTones}
+          onChange={onSkinChange}
+          locale={locale}
+          size="lg"
+        />
 
         <AssetGrid
           assets={layerAssets}
@@ -896,6 +899,16 @@ function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelec
     return (
       <div className="space-y-5">
 
+        {/* COLOR — paleta básica + rueda de color */}
+        <ColorSwatchPicker
+          label={t('hairColor')}
+          value={state.tokens['hair-color']}
+          swatches={hairColors}
+          onChange={onHairColorChange}
+          locale={locale}
+          size="lg"
+        />
+
         {/* FRENTE */}
         <div>
           <p className="text-[9px] font-semibold uppercase tracking-widest mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>
@@ -909,49 +922,6 @@ function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelec
             locale={locale}
           />
           <AssetFitControls layerKey="hair-front" assets={assets} layers={layers} state={state} assetTransform={assetTransform} onAssetTransform={onAssetTransform} locale={locale} />
-        </div>
-
-        {/* COLOR */}
-        <div>
-          <Divider label={t('color')} />
-          <div className="flex flex-wrap gap-2 mt-3">
-            {hairColors.map(color => {
-              const active = state.tokens['hair-color'] === color.hex
-              return (
-                <button
-                  key={color.hex}
-                  onClick={() => onHairColorChange(color.hex)}
-                  className="w-8 h-8 rounded-full transition-all relative fx-tap shrink-0"
-                  style={{
-                    background: color.hex,
-                    outline: active ? '2.5px solid #a78bfa' : color.fantasy ? '1px dashed rgba(255,255,255,0.2)' : '1px solid rgba(255,255,255,0.1)',
-                    outlineOffset: active ? 2 : 0,
-                    transform: active ? 'scale(1.15)' : undefined,
-                    boxShadow: active ? `0 0 14px ${color.hex}80` : undefined,
-                  }}
-                >
-                  {color.fantasy && (
-                    <span className="absolute -top-1 -right-1 text-[8px] leading-none">✦</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-[9px] mt-2" style={{ color: 'rgba(255,255,255,0.2)' }}>
-            {t('fantasyHint')}
-          </p>
-          <div className="mt-3 flex items-center gap-3">
-            <input
-              type="color"
-              value={state.tokens['hair-color'] ?? '#3B2314'}
-              onChange={e => onHairColorChange(e.target.value)}
-              className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent"
-              title={t('customColor')}
-            />
-            <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
-              {t('customColor')}
-            </p>
-          </div>
         </div>
 
         {/* TRASERO */}
@@ -975,6 +945,15 @@ function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelec
 
   // ── CAPAS CON COLOR DESBLOQUEABLE (color_unlocks) ─────
   const activeUnlocks = getActiveColorUnlocks(colorUnlocks, state, masterKeywordIds, assets, layers, categoryKey)
+  // Una sola fila de color por región: las reglas "swatches" y "wheel" de una
+  // misma región se fusionan — siempre se ofrece paleta + color personalizado
+  const regions: { role: string; swatches: string[] }[] = []
+  for (const u of activeUnlocks) {
+    const r = regions.find(x => x.role === u.targetRole)
+    const sw = u.swatches ?? []
+    if (r) r.swatches = [...new Set([...r.swatches, ...sw])]
+    else regions.push({ role: u.targetRole, swatches: [...sw] })
+  }
   if (activeUnlocks.length > 0) {
     return (
       <div className="space-y-5">
@@ -986,54 +965,22 @@ function LayerPanel({ categoryKey, layers, assets, state, onSelectAsset, onSelec
           locale={locale}
         />
         <AssetFitControls layerKey={categoryKey} assets={assets} layers={layers} state={state} assetTransform={assetTransform} onAssetTransform={onAssetTransform} locale={locale} />
-        {activeUnlocks.map(unlock => {
-          const tokenKey = `unlock:${unlock.targetLayerKey}:${unlock.targetRole}`
-          // Cuando hay varias regiones de color activas a la vez para el
-          // mismo asset (ej. "Marco" + "Lente" en unos lentes), se usa la
-          // etiqueta detectada de esa región en vez del genérico "Color"
-          // para poder distinguirlas.
+        {regions.map(({ role, swatches }) => {
+          const tokenKey = `unlock:${categoryKey}:${role}`
+          // Con varias regiones de color (ej. "Marco" + "Lente" en unos lentes)
+          // se usa la etiqueta detectada de cada región en vez de "Color"
           const selectedAsset = selectedId ? assets.find(a => a.id === selectedId) : undefined
-          const roleLabel = selectedAsset?.colorMap.find(c => c.role === unlock.targetRole)?.label
-          const label = activeUnlocks.length > 1 && roleLabel ? roleLabel : t('color')
-          const showSwatches = unlock.mode === 'swatches' || unlock.mode === 'both'
-          const showWheel    = unlock.mode === 'wheel' || unlock.mode === 'both'
+          const roleLabel = selectedAsset?.colorMap.find(c => c.role === role)?.label
+          const label = regions.length > 1 && roleLabel ? roleLabel : t('color')
           return (
-            <div key={unlock.id}>
-              <Divider label={label} />
-              {showSwatches && (
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {(unlock.swatches ?? []).map(hex => {
-                    const active = state.tokens[tokenKey] === hex
-                    return (
-                      <button
-                        key={hex}
-                        onClick={() => onExtraColorChange(tokenKey, hex)}
-                        className="w-8 h-8 rounded-full transition-all fx-tap shrink-0"
-                        style={{
-                          background: hex,
-                          outline: active ? '2.5px solid #a78bfa' : '1px solid rgba(255,255,255,0.1)',
-                          outlineOffset: active ? 2 : 0,
-                          transform: active ? 'scale(1.15)' : undefined,
-                        }}
-                      />
-                    )
-                  })}
-                </div>
-              )}
-              {showWheel && (
-                <div className="flex items-center gap-3 mt-3">
-                  <input
-                    type="color"
-                    value={state.tokens[tokenKey] ?? '#ffffff'}
-                    onChange={e => onExtraColorChange(tokenKey, e.target.value)}
-                    className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent"
-                  />
-                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                    {t('customizeColor')}
-                  </p>
-                </div>
-              )}
-            </div>
+            <ColorSwatchPicker
+              key={role}
+              label={label}
+              value={state.tokens[tokenKey]}
+              swatches={[...new Set([...swatches, ...basicPalette].map(h => h.toUpperCase()))].map(hex => ({ hex }))}
+              onChange={hex => onExtraColorChange(tokenKey, hex)}
+              locale={locale}
+            />
           )
         })}
       </div>
