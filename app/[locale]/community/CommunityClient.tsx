@@ -186,8 +186,8 @@ function GalleryTile({ avatar, onOpen, onDiscord }: { avatar: CommunityAvatar; o
         )}
         <span className="av-scan absolute inset-0 pointer-events-none" />
       </button>
-      <div className="px-2.5 py-2 flex items-center gap-1.5 min-h-[40px]">
-        <p className="av-display text-[11px] font-semibold truncate flex-1" style={{ color: '#fde6aa' }}>{avatar.name ?? '◆'}</p>
+      <p className="av-display text-[11px] font-semibold truncate px-2.5 pt-2" style={{ color: '#fde6aa' }}>{avatar.name ?? '◆'}</p>
+      <div className="px-2.5 pt-1.5 pb-2.5 flex items-center gap-1.5 min-h-[36px]">
         {avatar.instagram && (
           <a href={`https://instagram.com/${avatar.instagram}`} target="_blank" rel="noopener noreferrer nofollow" aria-label={`Instagram @${avatar.instagram}`} className="av-chip w-7 h-7 rounded-lg flex items-center justify-center shrink-0"><IconInstagram size={13} /></a>
         )}
