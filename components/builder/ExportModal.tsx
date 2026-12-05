@@ -5,9 +5,11 @@ import { makeT } from '@/lib/i18n/dict'
 import { IconDownload, IconClose, IconSparkles } from '@/components/ui/Icons'
 import { createReveal, type RevealPlayer, REVEAL_W, REVEAL_H } from '@/lib/engine/reveal-clip'
 import { enableTilt } from '@/lib/engine/tilt'
+import type { RevealLayers } from '@/components/builder/AvatarStage'
 
 interface Props {
   dataUrl:       string
+  layers?:       RevealLayers   // capas para el parallax de la carta
   shareUrl?:     string
   collectionName: string        // ej. "Castells S6"
   creatorName:    string | null // ej. "Castell"
@@ -20,7 +22,7 @@ interface Props {
  * (y se graba el reveal en video). Después el video queda en bucle y
  * aparecen las descargas: imagen PNG y video del reveal.
  */
-export default function ExportModal({ dataUrl, collectionName, creatorName, locale, onClose }: Props) {
+export default function ExportModal({ dataUrl, layers, collectionName, creatorName, locale, onClose }: Props) {
   const t = makeT(locale)
   const linkRef                     = useRef<HTMLAnchorElement>(null)
   const canvasRef                   = useRef<HTMLCanvasElement>(null)
@@ -48,7 +50,7 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
     if (phase === 'playing' || phase === 'done' || !canvasRef.current) return
     let cancelled = false
     let player: RevealPlayer | null = null
-    createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: window.location.host }).then(p => {
+    createReveal(canvasRef.current, dataUrl, { title, subtitle, footer: window.location.host, layers }).then(p => {
       player = p
       if (cancelled) { p.dispose(); return }
       playerRef.current = p

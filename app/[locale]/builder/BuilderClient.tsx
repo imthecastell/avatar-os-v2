@@ -10,7 +10,7 @@ import ExportModal from '@/components/builder/ExportModal'
 import ConfettiBurst from '@/components/builder/ConfettiBurst'
 import DustBurst from '@/components/builder/DustBurst'
 import LotusBurst, { LOTUS_MS } from '@/components/builder/LotusBurst'
-import AvatarStage, { type AvatarStageHandle } from '@/components/builder/AvatarStage'
+import AvatarStage, { type AvatarStageHandle, type RevealLayers } from '@/components/builder/AvatarStage'
 import WelcomeScreen from '@/components/builder/WelcomeScreen'
 import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
 import ColorSwatchPicker, { type Swatch } from '@/components/builder/ColorSwatchPicker'
@@ -312,6 +312,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   const basicPalette = colorPalettes.find(p => p.paletteKey === 'clothing')?.swatches.map(s => s.hex) ?? BASIC_PALETTE
   const [exportUrl, setExportUrl] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  const [revealLayers, setRevealLayers] = useState<RevealLayers | null>(null)
   const [shareUrl, setShareUrl]   = useState<string | null>(null)
   const [showWelcome, setShowWelcome] = useState(true)
   const stageRef                  = useRef<AvatarStageHandle | null>(null)
@@ -544,10 +545,12 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
     if (!calm) setLotusTick(n => n + 1)
     try {
       // exportPNG espera renders en vuelo y fusiona los grupos en un PNG estático
-      const [url] = await Promise.all([
+      const [url, revealLayers] = await Promise.all([
         stageRef.current.exportPNG(),
+        stageRef.current.exportLayers().catch(() => null),
         new Promise(r => setTimeout(r, calm ? 0 : LOTUS_MS - 250)),
       ])
+      setRevealLayers(revealLayers)
       setExportUrl(url)
       const encoded = encodeState(state, assetTransform)
       setShareUrl(`${window.location.origin}/${locale}/builder?s=${encoded}`)
@@ -885,6 +888,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
       {exportUrl && (
         <ExportModal
           dataUrl={exportUrl}
+          layers={revealLayers ?? undefined}
           shareUrl={shareUrl ?? undefined}
           collectionName={collection?.name ?? 'Avatar OS'}
           creatorName={settings?.creatorName ?? null}

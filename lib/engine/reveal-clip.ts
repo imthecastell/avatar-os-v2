@@ -5,6 +5,7 @@
 // Formato vertical 9:16 — listo para historias, reels y TikTok.
 
 import { tilt } from '@/lib/engine/tilt'
+import type { RevealLayers } from '@/components/builder/AvatarStage'
 
 export const REVEAL_W = 720
 export const REVEAL_H = 1280
@@ -100,6 +101,8 @@ export interface RevealOptions {
   title:    string
   subtitle: string
   footer:   string
+  /** Capas separadas para el parallax; sin ellas se usa la imagen plana */
+  layers?:  RevealLayers
 }
 
 /** Prepara un dibujante de cuadros (t en segundos) sobre el canvas dado. */
@@ -274,6 +277,31 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     sheen(0.4 + (w % 4.4), 0.4, 2.6)   // ~2.2 s de pasada cada 4.4 s
   }
 
+  // Parallax como en el builder: el escenario va al fondo, el personaje flota
+  // al frente y los overlays aún más adelante. Con el teléfono inclinado cada
+  // plano se desplaza distinto; las capas se dibujan algo más grandes que la
+  // ventana para que al moverse nunca se vea un borde vacío.
+  function drawParallax(L: RevealLayers, ax: number, ay: number, as: number, t: number, show: boolean) {
+    const px = show && tilt.active ? tilt.x : 0
+    const py = show && tilt.active ? tilt.y : 0
+    const float = Math.sin((t * Math.PI * 2) / 5) * as * 0.013      // misma flotación que fx-float
+
+    const bs = as * 1.08
+    ctx.drawImage(L.bg, ax - (bs - as) / 2 - px * 14, ay - (bs - as) / 2 - py * 10, bs, bs)
+
+    const cs = as * 1.05   // anclado abajo: el torso sobresale del borde inferior
+    ctx.drawImage(L.char, ax - (cs - as) / 2 + px * 10, ay - (cs - as) * 0.3 + py * 6 - float, cs, cs)
+
+    const fs = as * 1.08
+    for (const f of L.fx) {
+      ctx.save()
+      ctx.globalCompositeOperation = f.blend
+      ctx.globalAlpha = f.opacity
+      ctx.drawImage(f.canvas, ax - (fs - as) / 2 + px * 18, ay - (fs - as) / 2 + py * 12, fs, fs)
+      ctx.restore()
+    }
+  }
+
   function drawFront(t: number, show = false) {
     frameShell()
     const ix = -CW / 2 + 12, iy = -CH / 2 + 12, iw = CW - 24, ih = CH - 24
@@ -283,7 +311,8 @@ async function makeRenderer(canvas: HTMLCanvasElement, avatarDataUrl: string, op
     const as = CW - 64, ax = -as / 2, ay = -CH / 2 + 32
     ctx.save()
     rr(ctx, ax, ay, as, as, 16); ctx.clip()
-    ctx.drawImage(avatar, ax, ay, as, as)
+    if (opts.layers) drawParallax(opts.layers, ax, ay, as, t, show)
+    else ctx.drawImage(avatar, ax, ay, as, as)
     ctx.restore()
     ctx.strokeStyle = goldGradient(ctx, ax, ay, ax + as, ay + as); ctx.lineWidth = 4
     rr(ctx, ax, ay, as, as, 16); ctx.stroke()

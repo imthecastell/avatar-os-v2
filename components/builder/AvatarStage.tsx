@@ -13,9 +13,17 @@ function cssBlend(mode: string): React.CSSProperties['mixBlendMode'] {
   return (mode === 'source-over' ? 'normal' : mode) as React.CSSProperties['mixBlendMode']
 }
 
+export interface RevealLayers {
+  bg:   HTMLCanvasElement   // escenario (fondo, marco, arco…)
+  char: HTMLCanvasElement   // personaje completo
+  fx:   { canvas: HTMLCanvasElement; blend: GlobalCompositeOperation; opacity: number }[]   // overlays superiores
+}
+
 export interface AvatarStageHandle {
   /** Fusiona los tres grupos en un solo PNG estático (espera renders en vuelo) */
   exportPNG: () => Promise<string>
+  /** Copias por grupo, para el efecto parallax de la carta del reveal */
+  exportLayers: (size?: number) => Promise<RevealLayers>
 }
 
 interface Props {
@@ -103,6 +111,23 @@ const AvatarStage = forwardRef<AvatarStageHandle, Props>(function AvatarStage(
       }
 
       return out.toDataURL('image/png')
+    },
+
+    async exportLayers(outSize = 1024) {
+      await Promise.all([...compsRef.current.values()].map(c => c.whenIdle()))
+      const mk = () => { const c = document.createElement('canvas'); c.width = c.height = outSize; return c }
+      const copy = (keys: string[]) => {
+        const c = mk(); const x = c.getContext('2d')!
+        for (const k of keys) { const comp = compsRef.current.get(k); if (comp) x.drawImage(comp.getCanvas(), 0, 0, outSize, outSize) }
+        return c
+      }
+      return {
+        bg:   copy(['under']),
+        char: copy(['chars-under-blink', 'chars-over-blink']),
+        fx:   groups.overs
+          .filter(l => compsRef.current.has(`over-${l.id}`))
+          .map(l => ({ canvas: copy([`over-${l.id}`]), blend: l.blendMode as GlobalCompositeOperation, opacity: l.opacity ?? 1 })),
+      }
     },
   }), [groups.overs, size])
 
