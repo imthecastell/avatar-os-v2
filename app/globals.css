@@ -238,6 +238,54 @@ body {
   100% { transform: translate(0, -112vh) scale(calc(var(--s) * 0.55)); opacity: 0; }
 }
 
+/* Lluvia de chispas tipo brasa: el contenedor sube en zigzag, el núcleo parpadea */
+.av-ember {
+  position: absolute; bottom: -12px; left: var(--x); width: var(--z); height: var(--z);
+  animation: av-ember var(--d) linear var(--delay) infinite;
+  will-change: transform, opacity;
+}
+.av-ember-core {
+  display: block; width: 100%; height: 100%; border-radius: 9999px;
+  background: #ff9a3c; box-shadow: 0 0 6px 1px rgba(255,100,20,0.9);
+  animation: av-flicker .3s ease-in-out infinite alternate;
+}
+.av-ember-core.hot { background: #ffe0a3; box-shadow: 0 0 6px 2px rgba(255,170,60,0.95), 0 0 14px 3px rgba(255,80,20,0.45); }
+@keyframes av-ember {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  6%   { opacity: 1; }
+  30%  { transform: translate(calc(var(--sway) * 0.6), -32vh); }
+  55%  { transform: translate(calc(var(--sway) * -0.3), -60vh); opacity: 0.9; }
+  80%  { transform: translate(var(--sway), -88vh); opacity: 0.5; }
+  100% { transform: translate(calc(var(--sway) * 0.4), -112vh); opacity: 0; }
+}
+@keyframes av-flicker { from { opacity: 1; transform: scale(1); } to { opacity: 0.35; transform: scale(0.7); } }
+
+/* Loto de chispas al crear el PFP */
+.av-lotus { position: absolute; inset: 0; z-index: 30; pointer-events: none; container-type: inline-size; animation: av-lotus-wrap 2.3s ease-in-out both; }
+.av-lotus-glow {
+  position: absolute; left: 50%; top: 52%; width: 90%; height: 90%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255,170,60,0.55) 0%, rgba(232,120,154,0.25) 40%, transparent 70%);
+  filter: blur(8px); animation: av-lotus-glow 2.3s ease-in-out both;
+}
+.av-lotus-p {
+  position: absolute; left: 50%; top: 54%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0%, #ffd27a 40%, #ff8a2b 70%, transparent 100%);
+  box-shadow: 0 0 8px 2px rgba(255,150,50,0.9);
+  opacity: 0;
+  animation: av-lotus-p 1.1s cubic-bezier(.2,.8,.25,1) both;
+}
+@keyframes av-lotus-p {
+  0%   { transform: translate(calc(var(--sx) * 1cqw), calc(var(--sy) * 1cqw)) scale(0.3); opacity: 0; }
+  25%  { opacity: 1; }
+  100% { transform: translate(calc(var(--tx) * 1cqw), calc(var(--ty) * 1cqw)) scale(var(--z)); opacity: 1; }
+}
+@keyframes av-lotus-wrap {
+  0%, 62% { transform: scale(1); opacity: 1; filter: none; }
+  74%     { transform: scale(1.07); opacity: 1; filter: brightness(1.6); }
+  100%    { transform: scale(1.25) translateY(-6%); opacity: 0; filter: brightness(2); }
+}
+@keyframes av-lotus-glow { 0% { opacity: 0; } 45% { opacity: 0.6; } 72% { opacity: 1; } 100% { opacity: 0; } }
+
 /* Polvo que brota del avatar al elegir una pieza */
 .av-dust {
   position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 9999px;
@@ -432,7 +480,7 @@ body {
   .fx-float, .fx-breathe, .fx-pop-a, .fx-pop-b, .fx-dice,
   .fx-slide-up, .fx-item-in, .fx-confetti-piece, .fx-modal-in,
   .fx-fade-in, .fx-shimmer, .fx-blink,
-  .av-blob, .av-grid, .av-stars, .av-lantern, .av-dust, .av-ring::before, .av-scan::after, .av-flash,
+  .av-blob, .av-grid, .av-stars, .av-lantern, .av-dust, .av-ember, .av-ember-core, .av-lotus, .av-lotus-p, .av-lotus-glow, .av-ring::before, .av-scan::after, .av-flash,
   .av-btn-primary, .av-btn-primary::after, .av-orbit, .av-glitch::before, .av-glitch::after,
   .av-rise, .av-stagger > *, .av-boot, .av-sheet, .av-dot, .av-tab-bar {
     animation: none;

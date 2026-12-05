@@ -1,7 +1,13 @@
 // Fondo animado compartido por la bienvenida y el builder: luz cálida de
-// templo, polvo dorado, patrón ornamental, linternas flotantes y viñeta.
+// templo, polvo dorado, patrón ornamental, lluvia de chispas tipo brasa,
+// linternas flotantes y viñeta.
 
-// Posiciones fijas (no aleatorias) para que servidor y cliente coincidan
+// Pseudoaleatorio con semilla: mismas posiciones en servidor y cliente
+function seeded(seed: number) {
+  let s = seed
+  return () => (s = (s * 16807) % 2147483647) / 2147483647
+}
+
 const LANTERNS = [
   { x: '8%',  d: '19s', delay: '0s',   s: 1,    sway: '18px' },
   { x: '22%', d: '24s', delay: '6s',   s: 0.7,  sway: '-14px' },
@@ -19,6 +25,21 @@ const LANTERNS = [
   { x: '96%', d: '21s', delay: '11s',  s: 0.45, sway: '-14px' },
   { x: '3%',  d: '26s', delay: '16s',  s: 0.6,  sway: '12px' },
 ]
+
+// Chispas: muchas, pequeñas, rápidas y con parpadeo
+const EMBERS = (() => {
+  const r = seeded(20261205)
+  return Array.from({ length: 46 }, () => ({
+    x:     `${(r() * 100).toFixed(1)}%`,
+    z:     `${(1.5 + r() * 2.8).toFixed(1)}px`,
+    d:     `${(7 + r() * 9).toFixed(1)}s`,
+    delay: `${(-r() * 16).toFixed(1)}s`,   // negativo: ya hay chispas en el aire al cargar
+    sway:  `${Math.round((r() - 0.5) * 120)}px`,
+    f:     `${(0.18 + r() * 0.4).toFixed(2)}s`,
+    hot:   r() > 0.6,
+  }))
+})()
+
 // Solo CSS (transform/opacity) — no afecta el PNG exportado.
 export default function TechBackdrop({ grid = true }: { grid?: boolean }) {
   return (
@@ -29,9 +50,18 @@ export default function TechBackdrop({ grid = true }: { grid?: boolean }) {
       <div className="av-blob av-blob-4" />
       <div className="av-stars" />
       {grid && <div className="av-grid" />}
+      {EMBERS.map((e, i) => (
+        <span
+          key={`e${i}`}
+          className="av-ember"
+          style={{ '--x': e.x, '--z': e.z, '--d': e.d, '--delay': e.delay, '--sway': e.sway } as React.CSSProperties}
+        >
+          <span className={e.hot ? 'av-ember-core hot' : 'av-ember-core'} style={{ animationDuration: e.f }} />
+        </span>
+      ))}
       {LANTERNS.map((l, i) => (
         <span
-          key={i}
+          key={`l${i}`}
           className="av-lantern"
           style={{ '--x': l.x, '--d': l.d, '--delay': l.delay, '--s': l.s, '--sway': l.sway } as React.CSSProperties}
         />

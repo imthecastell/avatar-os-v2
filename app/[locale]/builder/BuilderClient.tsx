@@ -9,6 +9,7 @@ import { makeT } from '@/lib/i18n/dict'
 import ExportModal from '@/components/builder/ExportModal'
 import ConfettiBurst from '@/components/builder/ConfettiBurst'
 import DustBurst from '@/components/builder/DustBurst'
+import LotusBurst, { LOTUS_MS } from '@/components/builder/LotusBurst'
 import AvatarStage, { type AvatarStageHandle } from '@/components/builder/AvatarStage'
 import WelcomeScreen from '@/components/builder/WelcomeScreen'
 import LocaleSwitcher from '@/components/builder/LocaleSwitcher'
@@ -368,6 +369,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   const [popTick,  setPopTick]  = useState(0)   // pop del canvas al elegir pieza/color
   const [diceTick, setDiceTick] = useState(0)   // giro del dado al randomizar
   const [burstId,  setBurstId]  = useState(0)   // confetti al desbloquear keyword
+  const [lotusTick, setLotusTick] = useState(0) // loto de chispas al crear el PFP
 
   // Ruta guiada — null = modo libre; se activa solo si nunca se completó
   const [wizardStep, setWizardStep] = useState<number | null>(null)
@@ -536,9 +538,17 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
   async function handleExport() {
     if (!stageRef.current || exporting) return
     setExporting(true)
+    // Loto de chispas sobre el avatar; el modal aparece cuando la flor se
+    // desvanece (sin espera si el usuario pidió reducir animaciones)
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!calm) setLotusTick(n => n + 1)
     try {
       // exportPNG espera renders en vuelo y fusiona los grupos en un PNG estático
-      setExportUrl(await stageRef.current.exportPNG())
+      const [url] = await Promise.all([
+        stageRef.current.exportPNG(),
+        new Promise(r => setTimeout(r, calm ? 0 : LOTUS_MS - 250)),
+      ])
+      setExportUrl(url)
       const encoded = encodeState(state, assetTransform)
       setShareUrl(`${window.location.origin}/${locale}/builder?s=${encoded}`)
     } finally {
@@ -662,6 +672,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             </div>
             {popTick > 0 && <DustBurst key={`dust-${popTick}`} />}
             {burstId > 0 && <ConfettiBurst key={burstId} />}
+            {lotusTick > 0 && <LotusBurst key={`lotus-${lotusTick}`} />}
 
             {/* etiqueta en vivo */}
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 av-glass rounded-full px-2.5 py-1 flex items-center gap-1.5 whitespace-nowrap">
