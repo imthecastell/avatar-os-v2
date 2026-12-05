@@ -36,7 +36,7 @@ export default function LocaleSwitcher({ locale, onChange }: { locale: string; o
           <div className="fixed inset-0 z-[999]" onClick={() => setOpen(false)} />
           <div
             className="fixed rounded-2xl overflow-hidden z-[1000] fx-modal-in av-glass p-1"
-            style={{ top: pos.top, right: pos.right, minWidth: 150, fontFamily: "'Space Grotesk', sans-serif", boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}
+            style={{ top: pos.top, right: pos.right, minWidth: 150, fontFamily: "'Prompt', sans-serif", boxShadow: '0 20px 50px rgba(0,0,0,0.6)' }}
           >
             {(Object.keys(LOCALE_META) as Locale[]).map(l => (
               <button
@@ -44,8 +44,8 @@ export default function LocaleSwitcher({ locale, onChange }: { locale: string; o
                 onClick={() => { onChange(l); setOpen(false) }}
                 className="w-full text-left text-xs px-3 py-2 rounded-xl flex items-center gap-2 fx-tap"
                 style={{
-                  background: l === locale ? 'linear-gradient(90deg, rgba(45,212,191,0.18), rgba(233,185,73,0.12))' : 'transparent',
-                  color: l === locale ? '#99f6e4' : 'rgba(245,232,210,0.7)',
+                  background: l === locale ? 'linear-gradient(90deg, rgba(245,194,90,0.18), rgba(232,137,43,0.12))' : 'transparent',
+                  color: l === locale ? '#fde6aa' : 'rgba(245,232,210,0.7)',
                 }}
               >
                 <span>{LOCALE_META[l].flag}</span> {LOCALE_META[l].label}

@@ -92,9 +92,9 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
         {/* Proyecto */}
         <div className="text-center">
           <p className="av-mono text-[9px] uppercase mb-2 flex items-center justify-center gap-2" style={{ color: 'var(--av-cyan)' }}>
-            <span className="av-dot" style={{ background: '#2dd4bf', boxShadow: '0 0 8px #2dd4bf' }} /> Avatar OS · Season 6
+            <span className="av-dot" style={{ background: '#f5c25a', boxShadow: '0 0 8px #f5c25a' }} /> Avatar OS · Season 6
           </p>
-          <h1 className="av-display av-glitch text-2xl font-bold leading-none av-grad-text" data-text="CASTELLS">
+          <h1 className="av-display av-glitch text-[28px] font-bold leading-none">
             CASTELLS
           </h1>
           <p className="av-display text-[11px] mt-2" style={{ color: 'var(--av-text-dim)' }}>
@@ -105,18 +105,18 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
         {/* Avatar del creador — dentro de un arco, con órbitas */}
         <div className="relative w-52 h-52 mt-4 mb-2">
           <div className="av-arch" style={{ width: '128%', top: '-22%', bottom: '-6%' }} />
-          <div className="absolute -inset-4 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, rgba(219,39,119,0.8), rgba(45,212,191,0.35) 50%, transparent 72%)' }} />
+          <div className="absolute -inset-4 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, rgba(190,58,40,0.8), rgba(245,194,90,0.35) 50%, transparent 72%)' }} />
           <div className="av-orbit" />
           <div className="av-orbit av-orbit-2" />
           <div className="fx-float w-full h-full">
             <div
               className="av-ring relative w-full h-full rounded-[34px] overflow-hidden"
-              style={{ boxShadow: '0 30px 70px rgba(0,0,0,0.8), 0 0 50px rgba(233,185,73,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
+              style={{ boxShadow: '0 30px 70px rgba(0,0,0,0.8), 0 0 50px rgba(232,137,43,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
             >
               {creatorState ? (
                 <AvatarCanvas state={creatorState} layers={layers} assets={assets} size={800} />
               ) : (
-                <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgba(45,212,191,0.2), rgba(233,185,73,0.15))', color: '#e9b949' }}>
+                <div className="w-full h-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgba(245,194,90,0.2), rgba(232,137,43,0.15))', color: '#e8892b' }}>
                   <IconSparkles size={48} />
                 </div>
               )}
@@ -127,7 +127,7 @@ export default function WelcomeScreen({ locale, onLocaleChange, collection, laye
         {/* Mensaje de bienvenida */}
         <div className="text-center space-y-1.5">
           {settings?.creatorName && (
-            <p className="av-mono text-[10px] uppercase" style={{ color: '#e9b949' }}>◆ {settings.creatorName} ◆</p>
+            <p className="av-mono text-[10px] uppercase" style={{ color: '#e8892b' }}>◆ {settings.creatorName} ◆</p>
           )}
           <p className="text-sm leading-relaxed" style={{ color: 'rgba(251,243,228,0.82)' }}>
             {message ?? '✦'}

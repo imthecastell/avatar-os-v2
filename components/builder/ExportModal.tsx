@@ -81,18 +81,18 @@ export default function ExportModal({ dataUrl, collectionName, creatorName, loca
   return (
     <div
       className="av-app fixed inset-0 z-50 flex items-center justify-center p-4 fx-fade-in"
-      style={{ background: 'rgba(4,3,14,0.78)', backdropFilter: 'blur(14px)' }}
+      style={{ background: 'rgba(14,5,6,0.78)', backdropFilter: 'blur(14px)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
         className="av-glass av-ring relative w-full max-w-xs rounded-3xl overflow-hidden flex flex-col fx-modal-in"
-        style={{ maxHeight: '92vh', boxShadow: '0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(233,185,73,0.18)' }}
+        style={{ maxHeight: '92vh', boxShadow: '0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(232,137,43,0.18)' }}
       >
         <ConfettiBurst count={28} />
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 shrink-0">
           <div>
-            <p className="av-display text-sm font-bold flex items-center gap-1.5"><IconSparkles size={15} style={{ color: '#e9b949' }} /> <span className="av-grad-text">{t('exportReadyTitle')}</span></p>
+            <p className="av-display text-sm font-bold flex items-center gap-1.5"><IconSparkles size={15} style={{ color: '#e8892b' }} /> <span className="av-grad-text">{t('exportReadyTitle')}</span></p>
             <p className="av-mono text-[9px] mt-1 uppercase" style={{ color: 'var(--av-text-dim)' }}>{t('exportReadySubtitle')}</p>
           </div>
           <button

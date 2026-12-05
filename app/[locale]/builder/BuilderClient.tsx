@@ -602,8 +602,8 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
       {/* HEADER */}
       <header className="relative shrink-0 flex items-center justify-between px-4 lg:px-6 h-14 av-glass border-x-0 border-t-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="av-ring w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(140deg, rgba(45,212,191,0.25), rgba(233,185,73,0.35))' }}>
-            <IconSparkles size={16} style={{ color: '#99f6e4' }} />
+          <div className="av-ring w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(140deg, rgba(245,194,90,0.25), rgba(232,137,43,0.35))' }}>
+            <IconSparkles size={16} style={{ color: '#fde6aa' }} />
           </div>
           <div className="min-w-0">
             <p className="av-display text-sm font-bold leading-none truncate">CASTELLS <span className="av-grad-text">S6</span></p>
@@ -644,12 +644,12 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             {/* arco dorado — motivo del escenario Consciencia */}
             <div className="av-arch hidden min-[380px]:block" style={{ width: '122%', top: '-16%', bottom: '8%' }} />
             {/* halo */}
-            <div className="absolute -inset-6 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, rgba(233,185,73,0.9), rgba(45,212,191,0.35) 45%, transparent 70%)' }} />
+            <div className="absolute -inset-6 rounded-full blur-3xl fx-breathe" style={{ background: 'radial-gradient(circle, rgba(232,137,43,0.9), rgba(245,194,90,0.35) 45%, transparent 70%)' }} />
             {/* esquinas HUD */}
             <span className="av-hud tl" /><span className="av-hud tr" /><span className="av-hud bl" /><span className="av-hud br" />
             <div
               className={`av-ring av-scan relative w-full h-full rounded-[26px] lg:rounded-[34px] overflow-hidden ${popTick % 2 ? 'fx-pop-a' : 'fx-pop-b'}`}
-              style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.85), 0 0 60px rgba(219,39,119,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
+              style={{ boxShadow: '0 30px 80px rgba(0,0,0,0.85), 0 0 60px rgba(190,58,40,0.25)', '--av-ring-w': '2px' } as React.CSSProperties}
             >
               <AvatarStage
                 ref={stageRef}
@@ -664,7 +664,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
             {/* etiqueta en vivo */}
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10 av-glass rounded-full px-2.5 py-1 flex items-center gap-1.5 whitespace-nowrap">
               <span className="av-dot" />
-              <span className="av-mono text-[8px] uppercase" style={{ color: '#99f6e4' }}>Live · {activeMeta ? pickLang(activeMeta, locale) : 'Avatar'}</span>
+              <span className="av-mono text-[9px] uppercase" style={{ color: '#fde6aa' }}>{activeMeta ? pickLang(activeMeta, locale) : 'Avatar'}</span>
             </div>
 
             <button
@@ -681,7 +681,7 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
         {/* CONTROL PANEL — bottom sheet on mobile, right sidebar on desktop */}
         <aside className="av-sheet av-glass relative flex-1 flex flex-col lg:w-[360px] lg:shrink-0 lg:flex-none overflow-hidden rounded-t-[28px] lg:rounded-none lg:border-y-0 lg:border-r-0 border-b-0">
           {/* línea de luz superior */}
-          <div className="absolute top-0 left-8 right-8 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(45,212,191,0.7), rgba(244,114,182,0.7), transparent)' }} />
+          <div className="absolute top-0 left-8 right-8 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(245,194,90,0.7), rgba(232,120,154,0.7), transparent)' }} />
           <div className="shrink-0 flex justify-center pt-2 pb-0.5 lg:hidden">
             <div className="w-10 h-1 rounded-full" style={{ background: 'rgba(233,200,140,0.25)' }} />
           </div>
@@ -700,12 +700,12 @@ export default function BuilderClient({ locale: initialLocale, collection, layer
               <div className="flex gap-1">
                 {wizardSteps.map((_, i) => (
                   <div key={i} className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                    <div className="h-full rounded-full transition-all duration-500" style={{ width: i <= wizardStep ? '100%' : '0%', background: 'var(--av-grad)', boxShadow: '0 0 8px rgba(45,212,191,0.7)' }} />
+                    <div className="h-full rounded-full transition-all duration-500" style={{ width: i <= wizardStep ? '100%' : '0%', background: 'var(--av-grad)', boxShadow: '0 0 8px rgba(245,194,90,0.7)' }} />
                   </div>
                 ))}
               </div>
               <div key={`wt-${wizardStep}`} className="flex items-center gap-2.5 mt-3.5 av-rise">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(140deg, rgba(45,212,191,0.18), rgba(233,185,73,0.28))', boxShadow: 'inset 0 0 0 1px rgba(233,200,140,0.3)', color: '#99f6e4' }}>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(140deg, rgba(245,194,90,0.18), rgba(232,137,43,0.28))', boxShadow: 'inset 0 0 0 1px rgba(233,200,140,0.3)', color: '#fde6aa' }}>
                   <LayerIcon layerKey={wizardSteps[wizardStep].keys[0]} size={18} />
                 </div>
                 <p className="text-base font-semibold text-white leading-tight">{pickLang(wizardSteps[wizardStep], locale)}</p>
@@ -1138,13 +1138,13 @@ function AssetGrid({ assets, selectedId, optional, onSelect, locale }: {
           >
             {asset.cdnUrl && <Thumb src={pickThumb(asset)} alt={asset.name} />}
             {asset.keywordId && (
-              <span className="absolute top-1 left-1 z-[3] w-4 h-4 rounded-full flex items-center justify-center" style={{ background: 'rgba(8,6,26,0.7)', color: '#e9b949' }}>
+              <span className="absolute top-1 left-1 z-[3] w-4 h-4 rounded-full flex items-center justify-center" style={{ background: 'rgba(24,10,12,0.7)', color: '#e8892b' }}>
                 <IconKey size={9} />
               </span>
             )}
             {isActive && (
-              <span className="absolute bottom-1.5 right-1.5 z-[3] w-5 h-5 rounded-full flex items-center justify-center fx-item-in" style={{ background: 'var(--av-grad)', boxShadow: '0 0 10px rgba(45,212,191,0.8)' }}>
-                <IconCheck size={12} strokeWidth={3} style={{ color: '#08061a' }} />
+              <span className="absolute bottom-1.5 right-1.5 z-[3] w-5 h-5 rounded-full flex items-center justify-center fx-item-in" style={{ background: 'var(--av-grad)', boxShadow: '0 0 10px rgba(245,194,90,0.8)' }}>
+                <IconCheck size={12} strokeWidth={3} style={{ color: '#180a0c' }} />
               </span>
             )}
           </button>
@@ -1158,7 +1158,7 @@ function Thumb({ src, alt }: { src: string; alt: string }) {
   const [loaded, setLoaded] = useState(false)
   return (
     <>
-      {!loaded && <span className="absolute inset-0 animate-pulse" style={{ background: 'linear-gradient(135deg, rgba(45,212,191,0.08), rgba(233,185,73,0.08))' }} />}
+      {!loaded && <span className="absolute inset-0 animate-pulse" style={{ background: 'linear-gradient(135deg, rgba(245,194,90,0.08), rgba(232,137,43,0.08))' }} />}
       <Image
         src={src} alt={alt} fill unoptimized
         className="object-cover transition-opacity duration-200"
@@ -1219,7 +1219,7 @@ function KeywordSection({ collectionId, state, onUnlock, locale }: KeywordSectio
               placeholder={t('secretCode')}
               disabled={status === 'loading'}
               className="av-input av-mono w-full text-xs rounded-xl pl-9 pr-3 h-10"
-              style={status === 'err' ? { borderColor: 'rgba(244,63,94,0.7)' } : status === 'ok' ? { borderColor: 'rgba(52,211,153,0.7)' } : undefined}
+              style={status === 'err' ? { borderColor: 'rgba(244,63,94,0.7)' } : status === 'ok' ? { borderColor: 'rgba(79,191,159,0.7)' } : undefined}
             />
           </div>
           <button
@@ -1241,7 +1241,7 @@ function KeywordSection({ collectionId, state, onUnlock, locale }: KeywordSectio
             <IconKey size={13} /> {t('haveSecretCode')}
           </button>
           {state.unlockedKeywords.length > 0 && (
-            <span className="av-mono text-[9px] uppercase h-6 px-2.5 rounded-full flex items-center gap-1" style={{ background: 'rgba(52,211,153,0.12)', color: '#6ee7b7', border: '1px solid rgba(52,211,153,0.3)' }}>
+            <span className="av-mono text-[9px] uppercase h-6 px-2.5 rounded-full flex items-center gap-1" style={{ background: 'rgba(79,191,159,0.12)', color: '#8fdcc4', border: '1px solid rgba(79,191,159,0.3)' }}>
               <IconUnlock size={11} /> {state.unlockedKeywords.length} {t('keysUnlocked')}
             </span>
           )}
@@ -1304,7 +1304,7 @@ function FitSlider({ label, min, max, step, value, onChange }: {
         value={value}
         onChange={e => onChange(parseFloat(e.target.value))}
         className="av-range w-full cursor-pointer"
-        style={{ background: `linear-gradient(to right, #2dd4bf, #e9b949 ${pct}%, rgba(255,255,255,0.1) ${pct}%)` }}
+        style={{ background: `linear-gradient(to right, #f5c25a, #e8892b ${pct}%, rgba(255,255,255,0.1) ${pct}%)` }}
       />
     </div>
   )
@@ -1314,9 +1314,9 @@ function FitSlider({ label, min, max, step, value, onChange }: {
 function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(233,185,73,0.4))' }} />
-      <span className="av-mono text-[9px] font-semibold uppercase shrink-0" style={{ color: '#e9b949' }}>◆ {label} ◆</span>
-      <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, rgba(233,185,73,0.4), transparent)' }} />
+      <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(232,137,43,0.4))' }} />
+      <span className="av-mono text-[9px] font-semibold uppercase shrink-0" style={{ color: '#e8892b' }}>◆ {label} ◆</span>
+      <div className="flex-1 h-px" style={{ background: 'linear-gradient(90deg, rgba(232,137,43,0.4), transparent)' }} />
     </div>
   )
 }

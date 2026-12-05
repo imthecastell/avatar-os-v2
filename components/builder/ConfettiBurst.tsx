@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-const COLORS = ['#e9b949', '#f472b6', '#2dd4bf', '#fde68a', '#99f6e4', '#fb7185']
+const COLORS = ['#e8892b', '#e8789a', '#f5c25a', '#fde68a', '#fde6aa', '#fb7185']
 
 interface Piece {
   dx: string; dy: string; rot: string; c: string; delay: string
